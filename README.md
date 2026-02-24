@@ -4,7 +4,7 @@
 
 ## What This Is
 
-This repository is the Tier 3 (Production) reference implementation of the [AI Engineering Excellence Framework (AEEF)](https://aeef.ai). It builds on the [Transformation tier](https://github.com/aeef-ai/aeef-transform) by adding:
+This repository is the Tier 3 (Production) reference implementation of the [AI Engineering Excellence Framework (AEEF)](https://aeef.ai). It builds on the [Transformation tier](https://github.com/BalrogEG/aeef-transform) by adding:
 
 - **Monitoring stack** — Grafana dashboards, Prometheus metrics, AlertManager routing
 - **Drift detection** — Scheduled checks comparing live config against governance baselines
@@ -159,11 +159,11 @@ This repository targets **AEEF Maturity Level 4–5** (Managed → AI-First).
 
 | Tier | Maturity | Repository |
 |------|----------|------------|
-| Quick Start | Level 1–2 | [aeef-quickstart](https://github.com/aeef-ai/aeef-quickstart) |
-| Transformation | Level 3–4 | [aeef-transform](https://github.com/aeef-ai/aeef-transform) |
+| Quick Start | Level 1–2 | [aeef-quickstart](https://github.com/BalrogEG/aeef-quickstart) |
+| Transformation | Level 3–4 | [aeef-transform](https://github.com/BalrogEG/aeef-transform) |
 | **Production** | **Level 4–5** | **This repository** |
-| Config Packs | All levels | [aeef-config-packs](https://github.com/aeef-ai/aeef-config-packs) |
-| CLI Wrapper | All levels | [aeef-cli](https://github.com/aeef-ai/aeef-cli) |
+| Config Packs | All levels | [aeef-config-packs](https://github.com/BalrogEG/aeef-config-packs) |
+| CLI Wrapper | All levels | [aeef-cli](https://github.com/BalrogEG/aeef-cli) |
 
 ## Documentation
 

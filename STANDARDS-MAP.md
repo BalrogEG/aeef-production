@@ -87,4 +87,4 @@ Each stack (TypeScript, Python, Go) maps to:
 
 This repository targets **AEEF Maturity Level 4–5** (Managed → AI-First).
 
-For Level 3–4 (Defined → Managed), see [aeef-transform](https://github.com/aeef-ai/aeef-transform).
+For Level 3–4 (Defined → Managed), see [aeef-transform](https://github.com/BalrogEG/aeef-transform).
