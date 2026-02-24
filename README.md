@@ -1,5 +1,7 @@
 # aeef-production
 
+[![Release](https://img.shields.io/github/v/release/BalrogEG/aeef-production?display_name=tag)](https://github.com/BalrogEG/aeef-production/releases)
+
 **AEEF Production Tier Reference Implementation** — Enterprise-grade governance with monitoring, drift detection, incident response, sovereign compliance overlays, and full 11-agent orchestration.
 
 ## What This Is
