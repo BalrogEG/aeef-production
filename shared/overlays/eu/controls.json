@@ -1,0 +1,47 @@
+{
+  "overlay": "eu",
+  "version": "1.0.0",
+  "authority": "EU AI Act / GDPR",
+  "controls": [
+    {
+      "id": "EU-RISK-001",
+      "title": "Risk Classification",
+      "requirement": "Classify AI systems by EU AI Act risk level before deployment.",
+      "enforcement": "CI risk-classification-check and release gate approval",
+      "regulation": "EU AI Act Articles 6-9",
+      "severity": "high"
+    },
+    {
+      "id": "EU-CONFORM-001",
+      "title": "Conformity Assessment",
+      "requirement": "High-risk systems must complete conformity assessment evidence before production release.",
+      "enforcement": "Conformity artifact required in compliance report",
+      "regulation": "EU AI Act Articles 43-49",
+      "severity": "critical"
+    },
+    {
+      "id": "EU-DPIA-001",
+      "title": "Data Protection Impact Assessment",
+      "requirement": "Run and retain DPIA for personal data processing workflows.",
+      "enforcement": "DPIA validation stage in CI and release checklist",
+      "regulation": "GDPR Article 35",
+      "severity": "high"
+    },
+    {
+      "id": "EU-TRANSPARENCY-001",
+      "title": "AI Transparency",
+      "requirement": "Disclose AI-generated interactions and outputs to end users where required.",
+      "enforcement": "Semgrep transparency label rules and UX copy checks",
+      "regulation": "EU AI Act Article 50",
+      "severity": "medium"
+    },
+    {
+      "id": "EU-HUMAN-001",
+      "title": "Human Oversight",
+      "requirement": "High-risk AI decisions must include defined human oversight controls and intervention points.",
+      "enforcement": "Architecture review and ops runbook verification",
+      "regulation": "EU AI Act Article 14",
+      "severity": "high"
+    }
+  ]
+}

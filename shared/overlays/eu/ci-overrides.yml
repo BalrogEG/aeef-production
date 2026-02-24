@@ -1,0 +1,15 @@
+name: EU Overlay CI Overrides
+stages:
+  - name: risk-classification-check
+    run: ./scripts/assess-risk-classification.sh
+    required: true
+  - name: conformity-assessment
+    run: ./scripts/validate-conformity-evidence.sh
+    required: true
+  - name: dpia-validation
+    run: ./scripts/validate-dpia.sh
+    required: true
+artifacts:
+  - compliance/eu-risk-classification.json
+  - compliance/eu-conformity-report.json
+  - compliance/dpia-record.json

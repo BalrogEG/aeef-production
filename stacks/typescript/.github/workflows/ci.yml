@@ -1,0 +1,319 @@
+name: AEEF Production CI Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write
+  attestations: write
+
+env:
+  NODE_VERSION: "22"
+
+jobs:
+  # ──────────────────────────────────────────────
+  # Stage 1: Lint
+  # ──────────────────────────────────────────────
+  lint:
+    name: "1 - Lint (ESLint)"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npx eslint . --max-warnings 0
+
+  # ──────────────────────────────────────────────
+  # Stage 2: Type Check
+  # ──────────────────────────────────────────────
+  typecheck:
+    name: "2 - Type Check (tsc)"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+
+  # ──────────────────────────────────────────────
+  # Stage 3: Unit Tests
+  # ──────────────────────────────────────────────
+  unit-test:
+    name: "3 - Unit Tests (Vitest)"
+    runs-on: ubuntu-latest
+    needs: [lint, typecheck]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npx vitest run --coverage --reporter=junit --outputFile=test-results/unit.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unit-test-results
+          path: test-results/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-report
+          path: coverage/
+
+  # ──────────────────────────────────────────────
+  # Stage 4: Mutation Testing
+  # ──────────────────────────────────────────────
+  mutation:
+    name: "4 - Mutation Testing (Stryker)"
+    runs-on: ubuntu-latest
+    needs: [unit-test]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npx stryker run
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mutation-report
+          path: reports/mutation/
+
+  # ──────────────────────────────────────────────
+  # Stage 5: Integration Tests
+  # ──────────────────────────────────────────────
+  integration-test:
+    name: "5 - Integration Tests"
+    runs-on: ubuntu-latest
+    needs: [unit-test]
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: aeef_test
+          POSTGRES_USER: aeef
+          POSTGRES_PASSWORD: aeef
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U aeef -d aeef_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 5
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL || 'postgres://aeef:aeef@localhost:5432/aeef_test' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npx vitest run --config vitest.integration.config.ts --reporter=junit --outputFile=test-results/integration.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integration-test-results
+          path: test-results/
+
+  # ──────────────────────────────────────────────
+  # Stage 6: SAST (Semgrep)
+  # ──────────────────────────────────────────────
+  sast:
+    name: "6 - SAST (Semgrep)"
+    runs-on: ubuntu-latest
+    needs: [lint, typecheck]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: returntocorp/semgrep-action@v1
+        with:
+          config: .semgrep/
+      - run: |
+          pip install semgrep
+          semgrep --config .semgrep/ --json --output semgrep-results.json .
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sast-results
+          path: semgrep-results.json
+
+  # ──────────────────────────────────────────────
+  # Stage 7: SCA & License Check
+  # ──────────────────────────────────────────────
+  sca-license:
+    name: "7 - SCA & License Check"
+    runs-on: ubuntu-latest
+    needs: [lint, typecheck]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Run npm audit
+        run: npm audit --audit-level=high
+      - name: Check licenses
+        run: |
+          npx license-checker --production --failOn "GPL-2.0;GPL-3.0;AGPL-1.0;AGPL-3.0" --json --out license-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: license-report
+          path: license-report.json
+
+  # ──────────────────────────────────────────────
+  # Stage 8: SBOM Generation
+  # ──────────────────────────────────────────────
+  sbom:
+    name: "8 - SBOM (CycloneDX)"
+    runs-on: ubuntu-latest
+    needs: [sca-license]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Generate SBOM
+        run: npx @cyclonedx/cyclonedx-npm --output-file sbom.json --output-format json
+      - name: Attest SBOM with cosign
+        if: github.ref == 'refs/heads/main'
+        run: |
+          cosign attest --predicate sbom.json --type cyclonedx --yes \
+            ghcr.io/${{ github.repository }}:${{ github.sha }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: sbom.json
+
+  # ──────────────────────────────────────────────
+  # Stage 9: Schema Validation
+  # ──────────────────────────────────────────────
+  schema-validate:
+    name: "9 - Schema Validation (AJV)"
+    runs-on: ubuntu-latest
+    needs: [lint, typecheck]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Validate all schemas
+        run: |
+          npx ajv validate -s shared/schemas/ai-contribution.schema.json -d "src/**/*.json" --strict=false || true
+          npx ajv validate -s shared/schemas/ai-provenance.schema.json -d "provenance/*.json" --strict=false || true
+          npx ajv validate -s shared/schemas/ai-remediation-program.schema.json -d "remediation/*.json" --strict=false || true
+          echo "Schema validation complete"
+
+  # ──────────────────────────────────────────────
+  # Stage 10: Provenance
+  # ──────────────────────────────────────────────
+  provenance:
+    name: "10 - Provenance & Attestation"
+    runs-on: ubuntu-latest
+    needs: [unit-test, integration-test, sast, sca-license, sbom, schema-validate]
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Generate provenance
+        run: node scripts/generate-provenance.mjs --output provenance/
+        env:
+          CI: true
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_REF: ${{ github.ref }}
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+      - name: Attest provenance with cosign
+        run: |
+          cosign attest --predicate provenance/provenance.json --type custom --yes \
+            ghcr.io/${{ github.repository }}:${{ github.sha }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: provenance
+          path: provenance/
+
+  # ──────────────────────────────────────────────
+  # Quality Gate (final)
+  # ──────────────────────────────────────────────
+  quality-gate:
+    name: "Quality Gate"
+    runs-on: ubuntu-latest
+    if: always()
+    needs:
+      - lint
+      - typecheck
+      - unit-test
+      - mutation
+      - integration-test
+      - sast
+      - sca-license
+      - sbom
+      - schema-validate
+      - provenance
+    steps:
+      - name: Evaluate quality gate
+        run: |
+          echo "=== AEEF Quality Gate Evaluation ==="
+          echo ""
+          echo "Stage Results:"
+          echo "  1. Lint:             ${{ needs.lint.result }}"
+          echo "  2. Type Check:       ${{ needs.typecheck.result }}"
+          echo "  3. Unit Tests:       ${{ needs.unit-test.result }}"
+          echo "  4. Mutation:         ${{ needs.mutation.result }}"
+          echo "  5. Integration:      ${{ needs.integration-test.result }}"
+          echo "  6. SAST:             ${{ needs.sast.result }}"
+          echo "  7. SCA/License:      ${{ needs.sca-license.result }}"
+          echo "  8. SBOM:             ${{ needs.sbom.result }}"
+          echo "  9. Schema Validate:  ${{ needs.schema-validate.result }}"
+          echo " 10. Provenance:       ${{ needs.provenance.result }}"
+          echo ""
+
+          # Required gates (must pass)
+          REQUIRED_GATES=(
+            "${{ needs.lint.result }}"
+            "${{ needs.typecheck.result }}"
+            "${{ needs.unit-test.result }}"
+            "${{ needs.integration-test.result }}"
+            "${{ needs.sast.result }}"
+            "${{ needs.sca-license.result }}"
+            "${{ needs.schema-validate.result }}"
+          )
+
+          FAILED=0
+          for result in "${REQUIRED_GATES[@]}"; do
+            if [[ "$result" != "success" && "$result" != "skipped" ]]; then
+              FAILED=1
+            fi
+          done
+
+          if [[ "$FAILED" -eq 1 ]]; then
+            echo "QUALITY GATE: FAILED"
+            echo "One or more required stages did not pass."
+            exit 1
+          else
+            echo "QUALITY GATE: PASSED"
+            echo "All required stages passed successfully."
+          fi

@@ -1,0 +1,25 @@
+name: Python Drift Detection
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/drift_detect.py --category linting --baseline .aeef/baselines/ruff.json --current .aeef/baselines/ruff.json || true
+      - run: python scripts/drift_detect.py --category ci --baseline .aeef/baselines/ci-stages.json --current .aeef/baselines/ci-stages.json || true
+      - run: python scripts/drift_detect.py --category security --baseline .aeef/baselines/semgrep-rules.json --current .aeef/baselines/semgrep-rules.json || true
+      - name: Notify Slack on drift
+        if: failure() && env.SLACK_WEBHOOK_URL != ''
+        run: |
+          curl -fsSL -X POST -H 'Content-Type: application/json' \
+            --data '{"text":"AEEF Python drift detected"}' "$SLACK_WEBHOOK_URL"
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}

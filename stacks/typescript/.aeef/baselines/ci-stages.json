@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "requiredStages": [
+    "lint",
+    "typecheck",
+    "unit-test",
+    "mutation",
+    "integration-test",
+    "sast",
+    "sca-license",
+    "sbom",
+    "schema-validate",
+    "provenance"
+  ]
+}

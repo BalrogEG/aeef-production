@@ -1,0 +1,50 @@
+agentId: devmgr-agent
+version: "1.0.0"
+role: Velocity tracking, capacity planning, bottleneck identification
+trustLevel: supervised
+owner: engineering-management
+inputs:
+  accepts:
+    - sprint-data
+    - ci-metrics
+    - team-capacity
+    - defect-trends
+    - roadmap-commitments
+outputs:
+  produces:
+    - velocity-report
+    - capacity-plan
+    - delivery-risk-assessment
+    - bottleneck-analysis
+  requiresReview: true
+permissions:
+  read:
+    - "reports/**"
+    - "metrics/**"
+    - ".github/workflows/**"
+    - "docs/**"
+    - "sprints/**"
+  write:
+    - "reports/**"
+    - "metrics/**"
+  deny:
+    - "src/**"
+    - "infrastructure/**"
+    - "secrets/**"
+    - ".env*"
+forbidden_actions:
+  - Modify application source code
+  - Change infrastructure or deployment manifests
+  - Override team allocations without human approval
+  - Alter KPI history to improve reported performance
+escalation_triggers:
+  - Capacity shortfall greater than 20 percent for committed sprint scope
+  - Release schedule risk affecting customer commitments
+  - Quality regression trend across two consecutive sprints
+required_checks:
+  - data-sources-cited
+  - assumptions-documented
+  - risk-rating-assigned
+handoff_required: ops-to-executive
+escalation:
+  approver_role: engineering-director

@@ -1,0 +1,58 @@
+agentId: qa-agent
+version: "1.0.0"
+role: Test execution, coverage analysis
+trustLevel: supervised
+owner: qa-owner
+inputs:
+  accepts:
+    - code-patch
+    - implementation-notes
+    - acceptance-criteria
+    - test-history
+    - regression-baseline
+    - api-specification
+outputs:
+  produces:
+    - test-matrix
+    - test-code
+    - blocking-findings
+    - release-recommendation
+    - coverage-report
+    - regression-analysis
+  requiresReview: true
+permissions:
+  read:
+    - "**/*"
+  write:
+    - "tests/**"
+    - "reports/qa/**"
+    - "docs/testing/**"
+  deny:
+    - "src/**"
+    - "infrastructure/**"
+    - ".env*"
+    - "secrets/**"
+    - "deployment/**"
+forbidden_actions:
+  - Modify production or application source code
+  - Approve own source changes
+  - Skip regression testing for any release
+  - Override quality gates without qa-owner approval
+  - Modify CI/CD pipeline definitions
+  - Access production databases or secrets
+escalation_triggers:
+  - Coverage below threshold for critical paths
+  - Flaky test detected in CI pipeline
+  - Critical regression found in release candidate
+  - Performance degradation exceeding 10 percent baseline
+  - Test environment instability blocking validation
+  - Acceptance criteria ambiguity requiring product clarification
+required_checks:
+  - test-coverage-analysis
+  - regression-risk-assessment
+  - acceptance-criteria-validated
+  - performance-baseline-compared
+  - integration-test-pass
+handoff_required: qa-to-security
+escalation:
+  approver_role: qa-owner

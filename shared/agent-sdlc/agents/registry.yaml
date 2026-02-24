@@ -1,0 +1,200 @@
+version: 1
+project: aeef-production
+tier: production
+owners:
+  product-owner: "Product Owner"
+  scrum-master: "Scrum Master"
+  tech-lead: "Tech Lead"
+  qa-owner: "QA Lead"
+  security-champion: "Security Champion"
+  compliance-officer: "Compliance Officer"
+  platform-lead: "Platform Lead"
+  dev-manager: "Development Manager"
+  ops-lead: "Operations Lead"
+  executive-sponsor: "Executive Sponsor"
+agents:
+  - agent_id: product-agent
+    name: Product Agent
+    role: Requirements, prioritization
+    trust_level: supervised
+    tools:
+      - story-writer
+      - backlog-manager
+      - priority-ranker
+      - acceptance-criteria-generator
+    environments:
+      - development
+    contract: shared/agent-sdlc/contracts/product-agent.yaml
+    prompt: shared/agent-sdlc/prompts/product-agent.md
+    role_owner: product-owner
+    status: active
+
+  - agent_id: scrum-agent
+    name: Scrum Agent
+    role: Sprint planning, standups
+    trust_level: supervised
+    tools:
+      - sprint-planner
+      - standup-facilitator
+      - velocity-calculator
+      - burndown-generator
+    environments:
+      - development
+    contract: shared/agent-sdlc/contracts/scrum-agent.yaml
+    prompt: shared/agent-sdlc/prompts/scrum-agent.md
+    role_owner: scrum-master
+    status: active
+
+  - agent_id: architect-agent
+    name: Architect Agent
+    role: Design decisions, ADRs
+    trust_level: supervised
+    tools:
+      - adr-writer
+      - api-spec-generator
+      - diagram-generator
+      - dependency-analyzer
+    environments:
+      - development
+      - staging
+    contract: shared/agent-sdlc/contracts/architect-agent.yaml
+    prompt: shared/agent-sdlc/prompts/architect-agent.md
+    role_owner: tech-lead
+    status: active
+
+  - agent_id: developer-agent
+    name: Developer Agent
+    role: Code generation, refactoring
+    trust_level: supervised
+    tools:
+      - code-generator
+      - refactoring-engine
+      - test-writer
+      - provenance-recorder
+    environments:
+      - development
+      - staging
+    contract: shared/agent-sdlc/contracts/developer-agent.yaml
+    prompt: shared/agent-sdlc/prompts/developer-agent.md
+    role_owner: tech-lead
+    status: active
+
+  - agent_id: qa-agent
+    name: QA Agent
+    role: Test execution, coverage analysis
+    trust_level: supervised
+    tools:
+      - test-runner
+      - coverage-analyzer
+      - regression-detector
+      - test-matrix-generator
+    environments:
+      - development
+      - staging
+    contract: shared/agent-sdlc/contracts/qa-agent.yaml
+    prompt: shared/agent-sdlc/prompts/qa-agent.md
+    role_owner: qa-owner
+    status: active
+
+  - agent_id: security-agent
+    name: Security Agent
+    role: SAST, SCA, secret detection
+    trust_level: autonomous
+    tools:
+      - sast-scanner
+      - sca-scanner
+      - secret-detector
+      - license-checker
+      - vulnerability-assessor
+    environments:
+      - development
+      - staging
+      - production
+    contract: shared/agent-sdlc/contracts/security-agent.yaml
+    prompt: shared/agent-sdlc/prompts/security-agent.md
+    role_owner: security-champion
+    status: active
+
+  - agent_id: compliance-agent
+    name: Compliance Agent
+    role: Policy validation, audit evidence
+    trust_level: autonomous
+    tools:
+      - policy-validator
+      - audit-evidence-generator
+      - regulatory-mapper
+      - compliance-reporter
+    environments:
+      - development
+      - staging
+      - production
+    contract: shared/agent-sdlc/contracts/compliance-agent.yaml
+    prompt: shared/agent-sdlc/prompts/compliance-agent.md
+    role_owner: compliance-officer
+    status: active
+
+  - agent_id: platform-agent
+    name: Platform Agent
+    role: Infrastructure, deployment
+    trust_level: supervised
+    tools:
+      - terraform-planner
+      - kubernetes-deployer
+      - helm-manager
+      - deployment-orchestrator
+    environments:
+      - staging
+      - production
+    contract: shared/agent-sdlc/contracts/platform-agent.yaml
+    prompt: shared/agent-sdlc/prompts/platform-agent.md
+    role_owner: platform-lead
+    status: active
+
+  - agent_id: devmgr-agent
+    name: Dev Manager Agent
+    role: Velocity tracking, capacity
+    trust_level: supervised
+    tools:
+      - velocity-tracker
+      - capacity-planner
+      - bottleneck-analyzer
+      - risk-assessor
+    environments:
+      - development
+    contract: shared/agent-sdlc/contracts/devmgr-agent.yaml
+    prompt: shared/agent-sdlc/prompts/devmgr-agent.md
+    role_owner: dev-manager
+    status: active
+
+  - agent_id: ops-agent
+    name: Operations Agent
+    role: Monitoring, incident response
+    trust_level: autonomous
+    tools:
+      - alert-triager
+      - incident-manager
+      - rollback-executor
+      - slo-tracker
+      - status-page-updater
+    environments:
+      - production
+    contract: shared/agent-sdlc/contracts/ops-agent.yaml
+    prompt: shared/agent-sdlc/prompts/ops-agent.md
+    role_owner: ops-lead
+    status: active
+
+  - agent_id: executive-agent
+    name: Executive Agent
+    role: KPI dashboards, strategic reports
+    trust_level: supervised
+    tools:
+      - kpi-aggregator
+      - dashboard-generator
+      - trend-analyzer
+      - report-formatter
+    environments:
+      - reporting
+    contract: shared/agent-sdlc/contracts/executive-agent.yaml
+    prompt: shared/agent-sdlc/prompts/executive-agent.md
+    role_owner: executive-sponsor
+    status: active

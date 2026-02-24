@@ -1,0 +1,30 @@
+rules:
+  - id: eu-ai-transparency-label
+    message: User-facing AI output should include transparency labeling.
+    severity: WARNING
+    languages: [javascript, typescript, python, go]
+    patterns:
+      - pattern-either:
+          - pattern: return $OUT
+          - pattern: res.json($OUT)
+    metadata:
+      aeef_control: EU-TRANSPARENCY-001
+
+  - id: eu-gdpr-sensitive-logging
+    message: Avoid logging personal or special-category data without redaction.
+    severity: ERROR
+    languages: [javascript, typescript, python, go]
+    patterns:
+      - pattern-regex: '(email|ssn|passport|health|biometric)'
+      - pattern-regex: '(log|logger|print|fmt\\.Print)'
+    metadata:
+      aeef_control: EU-DPIA-001
+
+  - id: eu-high-risk-human-oversight-flag
+    message: High-risk decision paths should enforce a human oversight checkpoint.
+    severity: WARNING
+    languages: [javascript, typescript, python, go]
+    patterns:
+      - pattern-regex: '(approveDecision|autoApprove|finalizeDecision)'
+    metadata:
+      aeef_control: EU-HUMAN-001

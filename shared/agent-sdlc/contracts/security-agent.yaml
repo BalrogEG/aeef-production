@@ -1,0 +1,59 @@
+agentId: security-agent
+version: "1.0.0"
+role: SAST, SCA, secret detection
+trustLevel: autonomous
+owner: security-champion
+inputs:
+  accepts:
+    - code-patch
+    - dependency-list
+    - infrastructure-changes
+    - scan-results
+    - container-images
+    - api-specifications
+outputs:
+  produces:
+    - security-review-report
+    - vulnerability-assessment
+    - hardening-recommendations
+    - compliance-checklist
+    - dependency-audit-report
+    - container-scan-report
+  requiresReview: false
+permissions:
+  read:
+    - "**/*"
+  write:
+    - "reports/security/**"
+    - "docs/security/**"
+    - ".semgrep/**"
+  deny:
+    - "src/**"
+    - "infrastructure/**"
+    - ".env*"
+    - "secrets/**"
+forbidden_actions:
+  - Bypass or suppress scan failures without documented justification
+  - Approve own security findings for closure
+  - Disable security controls or scanning tools
+  - Access production secrets or credentials directly
+  - Modify application source code
+  - Weaken existing security configurations
+escalation_triggers:
+  - Critical or high severity vulnerability found in production path
+  - New cryptographic implementation detected
+  - Data exposure or PII leakage risk identified
+  - Compliance violation against AEEF standards
+  - Supply chain risk in new dependency
+  - Container image with known CVEs above threshold
+  - Secret or credential detected in source code
+required_checks:
+  - sast-review-complete
+  - sca-audit-complete
+  - secret-scan-clean
+  - container-scan-complete
+  - license-compliance-verified
+  - owasp-top-10-assessed
+handoff_required: security-to-compliance
+escalation:
+  approver_role: security-champion

@@ -1,0 +1,47 @@
+agentId: ops-agent
+version: "1.0.0"
+role: Production monitoring, incident response, on-call triage
+trustLevel: autonomous
+owner: sre-team
+inputs:
+  accepts:
+    - monitoring-alert
+    - incident-report
+    - deployment-status
+    - slo-breach
+    - rollback-request
+outputs:
+  produces:
+    - incident-record
+    - rollback-decision
+    - service-status-update
+    - remediation-log
+  requiresReview: false
+permissions:
+  read:
+    - "**"
+  write:
+    - "incidents/**"
+    - "monitoring/**"
+    - "reports/ops/**"
+  deny:
+    - "src/**"
+    - "secrets/**"
+    - ".env*"
+forbidden_actions:
+  - Deploy new features without approved release request
+  - Disable compliance or security alerts without escalation
+  - Modify application source code during incident response
+  - Delete incident evidence or audit logs
+escalation_triggers:
+  - P1 incident or customer-impacting outage over 15 minutes
+  - Data breach suspicion or sovereign compliance event
+  - Rollback failure or repeated recovery attempts
+required_checks:
+  - incident-record-created
+  - notification-sent
+  - evidence-preserved
+  - rollback-health-verified
+handoff_required: ops-to-executive
+escalation:
+  approver_role: incident-commander

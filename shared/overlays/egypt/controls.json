@@ -1,0 +1,49 @@
+{
+  "overlay": "egypt",
+  "version": "1.0.0",
+  "authority": "Egyptian Data Protection Authority (DPA) / NTRA",
+  "effectiveDate": "2025-01-01",
+  "description": "AEEF sovereign compliance overlay for the Arab Republic of Egypt. Covers the Personal Data Protection Law (PDPL) No. 151/2020 and implementing regulations.",
+  "controls": [
+    {
+      "id": "EGY-DATA-001",
+      "title": "Data Protection",
+      "requirement": "Personal data processing must have a lawful basis under the Egyptian PDPL. Valid bases include explicit consent, contractual necessity, legal obligation, vital interests, or legitimate interests. Consent must be explicit, informed, documented, and revocable. Data subjects must be notified of processing purposes, data categories, recipients, and their rights.",
+      "enforcement": "automated",
+      "regulation": "Egyptian PDPL No. 151/2020 — Articles 2-5, Lawful Basis and Consent",
+      "severity": "critical"
+    },
+    {
+      "id": "EGY-TRANSFER-001",
+      "title": "Cross-Border Transfer",
+      "requirement": "Transfer of personal data outside Egypt requires prior authorization from the Egyptian Data Protection Authority. The receiving jurisdiction must provide an adequate level of data protection. Transfers must be documented with purpose, recipient details, safeguards, and DPA authorization reference. Emergency transfers are permitted only where necessary to protect the vital interests of the data subject.",
+      "enforcement": "manual",
+      "regulation": "Egyptian PDPL No. 151/2020 — Article 14, Cross-Border Data Transfer",
+      "severity": "critical"
+    },
+    {
+      "id": "EGY-RETENTION-001",
+      "title": "Data Retention",
+      "requirement": "Personal data must not be retained longer than necessary for the purpose for which it was collected. Retention periods must be defined, documented, and communicated to data subjects at the time of collection. Automated deletion or anonymization procedures must execute upon retention period expiry. Retention extensions require a documented lawful basis.",
+      "enforcement": "automated",
+      "regulation": "Egyptian PDPL No. 151/2020 — Article 5, Data Minimization and Storage Limitation",
+      "severity": "high"
+    },
+    {
+      "id": "EGY-RIGHTS-001",
+      "title": "Data Subject Rights",
+      "requirement": "Systems must support data subject rights including: access to personal data, rectification, erasure, restriction of processing, data portability, and objection to processing. Responses to data subject requests must be provided within 15 business days. Denial of requests must include written justification and DPA appeal information.",
+      "enforcement": "automated",
+      "regulation": "Egyptian PDPL No. 151/2020 — Articles 6-12, Data Subject Rights",
+      "severity": "high"
+    },
+    {
+      "id": "EGY-SECURITY-001",
+      "title": "Security Measures",
+      "requirement": "Appropriate technical and organizational security measures must be implemented to protect personal data against unauthorized access, disclosure, alteration, or destruction. Measures must include encryption, access controls, regular security assessments, and incident response procedures. Data breaches must be reported to the DPA within 72 hours of discovery.",
+      "enforcement": "automated",
+      "regulation": "Egyptian PDPL No. 151/2020 — Article 15, Security of Processing",
+      "severity": "high"
+    }
+  ]
+}

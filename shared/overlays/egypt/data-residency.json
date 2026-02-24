@@ -1,0 +1,67 @@
+{
+  "overlay": "egypt",
+  "version": "1.0.0",
+  "description": "Data residency configuration for Egyptian PDPL compliance.",
+  "allowedRegions": {
+    "aws": ["me-south-1", "af-south-1"],
+    "azure": ["uae-north", "southafricanorth"],
+    "gcp": ["me-central1", "me-west1"],
+    "oracle": ["me-dubai-1"],
+    "localProviders": ["egypt-cairo-1"]
+  },
+  "preferredRegions": {
+    "description": "Egypt does not yet have a hyperscaler region within its borders. Prefer nearest MENA regions and local Egyptian hosting providers for sensitive data until local regions become available.",
+    "aws": ["me-south-1"],
+    "azure": ["uae-north"],
+    "localProviders": ["egypt-cairo-1"]
+  },
+  "restrictedDataTypes": [
+    "personal_data",
+    "sensitive_personal_data",
+    "health_data",
+    "financial_data",
+    "government_data",
+    "telecommunications_data"
+  ],
+  "crossBorderRules": {
+    "defaultPolicy": "deny",
+    "transferRequirements": [
+      "Prior authorization from the Egyptian Data Protection Authority (DPA)",
+      "Adequate level of protection in receiving jurisdiction determined by DPA",
+      "Written transfer agreement with safeguards in place",
+      "Data subject notified of the transfer and its purpose"
+    ],
+    "exemptions": [
+      "Necessary for the performance of a contract between data subject and controller",
+      "Explicit consent of the data subject after being informed of risks",
+      "Necessary to protect the vital interests of the data subject",
+      "Transfer from a publicly accessible register"
+    ],
+    "approvalProcess": {
+      "authority": "Egyptian Data Protection Authority",
+      "requiredDocuments": [
+        "Transfer Impact Assessment",
+        "Adequacy determination or appropriate safeguards documentation",
+        "Data Processing Agreement"
+      ],
+      "estimatedTimeline": "30-90 business days",
+      "renewalPeriod": "Annual review required"
+    }
+  },
+  "backupResidency": {
+    "requirement": "Backups containing personal data should preferably reside within Egypt or MENA region. Cross-border backup replication requires the same DPA authorization as primary data transfers.",
+    "allowedBackupRegions": {
+      "aws": ["me-south-1"],
+      "azure": ["uae-north"],
+      "localProviders": ["egypt-cairo-1"]
+    },
+    "encryptionRequirement": "AES-256 minimum for data at rest; TLS 1.2+ for data in transit"
+  },
+  "monitoring": {
+    "dataFlowAuditing": true,
+    "crossBorderAlerts": true,
+    "regionDriftDetection": true,
+    "retentionExpiryAlerts": true,
+    "alertChannels": ["security-team", "compliance-officer", "dpo"]
+  }
+}

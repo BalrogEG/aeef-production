@@ -1,0 +1,42 @@
+# =============================================================================
+# AEEF Production Tier - Celery Worker Image
+# Multi-stage build for async task processing
+# =============================================================================
+
+FROM python:3.12-slim AS builder
+
+WORKDIR /app
+
+# Install uv for fast, reproducible dependency resolution
+RUN pip install uv
+
+# Copy dependency manifests first for layer caching
+COPY pyproject.toml uv.lock ./
+
+# Install production dependencies only (no dev deps)
+RUN uv sync --frozen --no-dev
+
+# -----------------------------------------------------------------------------
+# Production runtime stage
+# -----------------------------------------------------------------------------
+FROM python:3.12-slim AS runner
+
+WORKDIR /app
+
+# Create non-root system user for security
+RUN groupadd --system aeef && useradd --system --gid aeef app
+
+# Copy virtualenv from builder stage
+COPY --from=builder /app/.venv /app/.venv
+
+# Copy application source
+COPY src/ ./src/
+
+# Drop privileges
+USER app
+
+# Ensure virtualenv binaries are on PATH
+ENV PATH="/app/.venv/bin:$PATH"
+
+# Run Celery worker with 4 concurrent task slots
+CMD ["celery", "-A", "src.tasks.app", "worker", "--loglevel=info", "--concurrency=4"]

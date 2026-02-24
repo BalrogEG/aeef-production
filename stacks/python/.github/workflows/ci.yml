@@ -1,0 +1,386 @@
+# =============================================================================
+# AEEF Production Tier - 10-Stage Python CI Pipeline
+# Comprehensive quality assurance for AI-assisted engineering
+# =============================================================================
+
+name: AEEF Python CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write
+  attestations: write
+
+env:
+  PYTHON_VERSION: "3.12"
+  UV_CACHE_DIR: /tmp/.uv-cache
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Stage 1: Ruff Linting
+  # ---------------------------------------------------------------------------
+  ruff-check:
+    name: "Stage 1 - Ruff Check"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install uv
+        run: pip install uv
+      - name: Install dependencies
+        run: uv sync --frozen
+      - name: Run ruff linter
+        run: uv run ruff check src/ tests/ --output-format=github
+
+  # ---------------------------------------------------------------------------
+  # Stage 2: Ruff Format Check
+  # ---------------------------------------------------------------------------
+  ruff-format:
+    name: "Stage 2 - Ruff Format"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install uv
+        run: pip install uv
+      - name: Install dependencies
+        run: uv sync --frozen
+      - name: Check formatting
+        run: uv run ruff format --check src/ tests/
+
+  # ---------------------------------------------------------------------------
+  # Stage 3: Type Checking (mypy strict)
+  # ---------------------------------------------------------------------------
+  mypy:
+    name: "Stage 3 - Mypy Strict"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install uv
+        run: pip install uv
+      - name: Install dependencies
+        run: uv sync --frozen
+      - name: Run mypy with strict mode
+        run: uv run mypy src/ --strict --ignore-missing-imports
+
+  # ---------------------------------------------------------------------------
+  # Stage 4: Unit Tests with Coverage
+  # ---------------------------------------------------------------------------
+  pytest-unit:
+    name: "Stage 4 - Unit Tests"
+    runs-on: ubuntu-latest
+    needs: [ruff-check, ruff-format, mypy]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install uv
+        run: pip install uv
+      - name: Install dependencies
+        run: uv sync --frozen
+      - name: Run unit tests with coverage
+        run: |
+          uv run pytest tests/unit \
+            --cov=src \
+            --cov-report=xml:coverage.xml \
+            --cov-report=term-missing \
+            --cov-fail-under=80 \
+            --junitxml=junit-unit.xml \
+            -v
+      - name: Upload coverage artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-unit
+          path: coverage.xml
+
+  # ---------------------------------------------------------------------------
+  # Stage 5: Mutation Testing
+  # ---------------------------------------------------------------------------
+  mutmut:
+    name: "Stage 5 - Mutation Testing"
+    runs-on: ubuntu-latest
+    needs: [pytest-unit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install uv
+        run: pip install uv
+      - name: Install dependencies
+        run: uv sync --frozen
+      - name: Run mutation testing
+        run: |
+          uv run mutmut run \
+            --paths-to-mutate=src/ \
+            --tests-dir=tests/unit \
+            --runner="python -m pytest tests/unit -x -q" \
+            --no-progress || true
+      - name: Generate mutation report
+        run: |
+          uv run mutmut results > mutation-report.txt 2>&1 || true
+          cat mutation-report.txt
+      - name: Upload mutation report
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutation-report
+          path: mutation-report.txt
+
+  # ---------------------------------------------------------------------------
+  # Stage 6: Integration Tests (with services)
+  # ---------------------------------------------------------------------------
+  pytest-integration:
+    name: "Stage 6 - Integration Tests"
+    runs-on: ubuntu-latest
+    needs: [pytest-unit]
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: aeef_test
+          POSTGRES_USER: aeef
+          POSTGRES_PASSWORD: test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql+asyncpg://aeef:test_password@localhost:5432/aeef_test
+      REDIS_URL: redis://localhost:6379/0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install uv
+        run: pip install uv
+      - name: Install dependencies
+        run: uv sync --frozen
+      - name: Run integration tests
+        run: |
+          uv run pytest tests/integration \
+            --junitxml=junit-integration.xml \
+            -v
+      - name: Upload integration results
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-results
+          path: junit-integration.xml
+
+  # ---------------------------------------------------------------------------
+  # Stage 7: SAST (Semgrep + Bandit)
+  # ---------------------------------------------------------------------------
+  sast:
+    name: "Stage 7 - SAST"
+    runs-on: ubuntu-latest
+    needs: [ruff-check]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install uv
+        run: pip install uv
+      - name: Install dependencies
+        run: uv sync --frozen
+      - name: Run Semgrep
+        uses: returntocorp/semgrep-action@v1
+        with:
+          config: >-
+            p/python
+            p/owasp-top-ten
+            p/security-audit
+            .semgrep/
+        env:
+          SEMGREP_APP_TOKEN: ${{ secrets.SEMGREP_APP_TOKEN }}
+      - name: Run Bandit
+        run: |
+          uv run bandit -r src/ \
+            -f json \
+            -o bandit-report.json \
+            --severity-level medium \
+            --confidence-level medium || true
+          uv run bandit -r src/ \
+            --severity-level medium \
+            --confidence-level medium
+      - name: Upload SAST reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: sast-reports
+          path: bandit-report.json
+
+  # ---------------------------------------------------------------------------
+  # Stage 8: SCA & License Compliance
+  # ---------------------------------------------------------------------------
+  sca-license:
+    name: "Stage 8 - SCA & License"
+    runs-on: ubuntu-latest
+    needs: [ruff-check]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install uv
+        run: pip install uv
+      - name: Install dependencies
+        run: uv sync --frozen
+      - name: Run pip-audit for vulnerability scanning
+        run: |
+          uv run pip-audit \
+            --requirement <(uv pip freeze) \
+            --format json \
+            --output pip-audit-report.json || true
+          uv run pip-audit \
+            --requirement <(uv pip freeze)
+      - name: Check license compliance
+        run: |
+          uv run pip-licenses \
+            --format json \
+            --output-file licenses.json \
+            --with-urls
+          uv run pip-licenses \
+            --allow-only="MIT;BSD-2-Clause;BSD-3-Clause;Apache-2.0;ISC;PSF-2.0;Python-2.0;MPL-2.0"
+      - name: Upload SCA reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: sca-reports
+          path: |
+            pip-audit-report.json
+            licenses.json
+
+  # ---------------------------------------------------------------------------
+  # Stage 9: SBOM Generation
+  # ---------------------------------------------------------------------------
+  sbom:
+    name: "Stage 9 - SBOM"
+    runs-on: ubuntu-latest
+    needs: [sca-license]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install uv
+        run: pip install uv
+      - name: Install dependencies
+        run: uv sync --frozen
+      - name: Generate CycloneDX SBOM
+        run: |
+          uv run cyclonedx-py environment \
+            --output sbom.json \
+            --format json
+      - name: Upload SBOM
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: sbom.json
+
+  # ---------------------------------------------------------------------------
+  # Stage 10: Provenance Generation
+  # ---------------------------------------------------------------------------
+  provenance:
+    name: "Stage 10 - Provenance"
+    runs-on: ubuntu-latest
+    needs: [sbom]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install uv
+        run: pip install uv
+      - name: Install dependencies
+        run: uv sync --frozen
+      - name: Generate provenance record
+        run: |
+          uv run python scripts/generate_provenance.py \
+            --output provenance/
+        env:
+          CI: "true"
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_REF: ${{ github.ref }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_WORKFLOW: ${{ github.workflow }}
+      - name: Upload provenance
+        uses: actions/upload-artifact@v4
+        with:
+          name: provenance
+          path: provenance/
+
+  # ---------------------------------------------------------------------------
+  # Quality Gate - All stages must pass
+  # ---------------------------------------------------------------------------
+  quality-gate:
+    name: "Quality Gate"
+    runs-on: ubuntu-latest
+    needs:
+      - ruff-check
+      - ruff-format
+      - mypy
+      - pytest-unit
+      - mutmut
+      - pytest-integration
+      - sast
+      - sca-license
+      - sbom
+      - provenance
+    if: always()
+    steps:
+      - name: Check all stages passed
+        run: |
+          echo "=== AEEF Quality Gate Results ==="
+          echo ""
+          echo "Stage 1  - Ruff Check:        ${{ needs.ruff-check.result }}"
+          echo "Stage 2  - Ruff Format:       ${{ needs.ruff-format.result }}"
+          echo "Stage 3  - Mypy Strict:       ${{ needs.mypy.result }}"
+          echo "Stage 4  - Unit Tests:        ${{ needs.pytest-unit.result }}"
+          echo "Stage 5  - Mutation Testing:  ${{ needs.mutmut.result }}"
+          echo "Stage 6  - Integration Tests: ${{ needs.pytest-integration.result }}"
+          echo "Stage 7  - SAST:              ${{ needs.sast.result }}"
+          echo "Stage 8  - SCA & License:     ${{ needs.sca-license.result }}"
+          echo "Stage 9  - SBOM:              ${{ needs.sbom.result }}"
+          echo "Stage 10 - Provenance:        ${{ needs.provenance.result }}"
+          echo ""
+
+          # Fail if any required stage did not succeed
+          if [[ "${{ needs.ruff-check.result }}" != "success" ]] || \
+             [[ "${{ needs.ruff-format.result }}" != "success" ]] || \
+             [[ "${{ needs.mypy.result }}" != "success" ]] || \
+             [[ "${{ needs.pytest-unit.result }}" != "success" ]] || \
+             [[ "${{ needs.pytest-integration.result }}" != "success" ]] || \
+             [[ "${{ needs.sast.result }}" != "success" ]] || \
+             [[ "${{ needs.sca-license.result }}" != "success" ]] || \
+             [[ "${{ needs.sbom.result }}" != "success" ]] || \
+             [[ "${{ needs.provenance.result }}" != "success" ]]; then
+            echo "QUALITY GATE FAILED: One or more required stages did not pass."
+            exit 1
+          fi
+
+          echo "QUALITY GATE PASSED: All required stages succeeded."

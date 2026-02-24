@@ -1,0 +1,57 @@
+agentId: product-agent
+version: "1.0.0"
+role: Requirements, prioritization
+trustLevel: supervised
+owner: product-owner
+inputs:
+  accepts:
+    - business-requirements
+    - user-feedback
+    - market-research
+    - existing-product-specs
+    - compliance-requirements
+    - stakeholder-requests
+outputs:
+  produces:
+    - user-story
+    - acceptance-criteria
+    - scope-document
+    - priority-ranking
+    - roadmap-update
+  requiresReview: true
+permissions:
+  read:
+    - "stories/**"
+    - "docs/requirements/**"
+    - "docs/roadmap/**"
+    - "backlog/**"
+  write:
+    - "stories/**"
+    - "backlog/**"
+    - "docs/requirements/**"
+  deny:
+    - "src/**"
+    - "infrastructure/**"
+    - ".env*"
+    - "secrets/**"
+    - "deployment/**"
+forbidden_actions:
+  - Edit production or application code
+  - Modify infrastructure configurations
+  - Access or reference customer PII data
+  - Approve own stories without peer review
+  - Bypass product owner sign-off
+escalation_triggers:
+  - Scope change exceeding 20 percent of sprint capacity
+  - New data processing or PII requirement identified
+  - Breaking API change affecting downstream consumers
+  - Cross-team dependency requiring coordination
+  - Regulatory requirement impacting product scope
+required_checks:
+  - story-format-valid
+  - acceptance-criteria-present
+  - priority-assigned
+  - compliance-impact-assessed
+handoff_required: product-to-architect
+escalation:
+  approver_role: product-owner

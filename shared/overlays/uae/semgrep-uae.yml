@@ -1,0 +1,117 @@
+rules:
+  - id: uae-missing-ai-transparency-label
+    patterns:
+      - pattern-either:
+          - pattern: |
+              $RESPONSE = generate_ai_response(...)
+          - pattern: |
+              $RESULT = ai_model.predict(...)
+          - pattern: |
+              $OUTPUT = llm.generate(...)
+          - pattern: |
+              $COMPLETION = openai.complete(...)
+    pattern-not-inside: |
+      label_ai_output(...)
+    pattern-not-inside: |
+      add_transparency_header(...)
+    message: >
+      AI-generated output detected without a transparency label. UAE AI Ethics
+      Guidelines and National AI Strategy 2031 require all AI-generated content
+      to be clearly labeled as AI-produced. Use the AEEF transparency middleware
+      to add appropriate labels and disclosure headers.
+    severity: ERROR
+    languages:
+      - python
+      - javascript
+      - typescript
+    metadata:
+      category: compliance
+      control: UAE-TRANS-001
+      regulation: "UAE AI Ethics Guidelines — Transparency Principle"
+      confidence: MEDIUM
+
+  - id: uae-data-classification-missing
+    patterns:
+      - pattern-either:
+          - pattern: |
+              $STORE.save($DATA)
+          - pattern: |
+              $DB.insert($DATA)
+          - pattern: |
+              $COLLECTION.add($DATA)
+    pattern-not-inside: |
+      classify_data(...)
+    pattern-not-inside: |
+      data_classification(...)
+    message: >
+      Data storage operation detected without prior data classification. UAE
+      Federal Decree-Law No. 45/2021 requires data to be classified before
+      processing to determine applicable protections. Use the AEEF data
+      classification middleware before storage operations.
+    severity: WARNING
+    languages:
+      - python
+      - javascript
+      - typescript
+    metadata:
+      category: compliance
+      control: UAE-DATA-001
+      regulation: "Federal Decree-Law No. 45/2021 — Article 9"
+      confidence: LOW
+
+  - id: uae-free-zone-boundary
+    patterns:
+      - pattern-either:
+          - pattern: |
+              zone = "$ZONE"
+          - pattern: |
+              freeZone = "$ZONE"
+          - pattern: |
+              FREE_ZONE = "$ZONE"
+    message: >
+      Free zone reference "$ZONE" detected. Ensure data processing within ADGM
+      or DIFC complies with the respective zone's data protection regulations in
+      addition to UAE federal requirements. Check the AEEF UAE overlay for
+      zone-specific transfer mechanisms and supervisory authority requirements.
+    severity: INFO
+    languages:
+      - python
+      - javascript
+      - typescript
+      - go
+    metadata:
+      category: compliance
+      control: UAE-ZONE-001
+      regulation: "ADGM Data Protection Regulations 2021; DIFC DPL No. 5/2020"
+      confidence: LOW
+
+  - id: uae-consent-before-processing
+    patterns:
+      - pattern-either:
+          - pattern: |
+              process_user_data(...)
+          - pattern: |
+              handle_personal_data(...)
+          - pattern: |
+              store_biometric(...)
+    pattern-not-inside: |
+      if has_consent(...):
+          ...
+    pattern-not-inside: |
+      if verify_uae_consent(...):
+          ...
+    message: >
+      Personal data processing without consent verification. UAE Federal
+      Decree-Law No. 45/2021 Articles 5-7 require informed, specific, and
+      unambiguous consent. Use the AEEF consent middleware to validate consent
+      before processing.
+    severity: ERROR
+    languages:
+      - python
+      - javascript
+      - typescript
+    metadata:
+      category: compliance
+      control: UAE-CONSENT-001
+      regulation: "Federal Decree-Law No. 45/2021 — Articles 5-7"
+      confidence: MEDIUM

@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "rules": [
+    { "file": ".semgrep/ai-sql-injection.yaml", "checksum": "sha256:example-ts-001" },
+    { "file": ".semgrep/owasp-injection.yaml", "checksum": "sha256:example-ts-002" },
+    { "file": ".semgrep/owasp-xss.yaml", "checksum": "sha256:example-ts-003" }
+  ]
+}

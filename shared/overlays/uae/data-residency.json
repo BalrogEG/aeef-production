@@ -1,0 +1,72 @@
+{
+  "overlay": "uae",
+  "version": "1.0.0",
+  "description": "Data residency configuration for UAE Federal DPL and free zone compliance.",
+  "allowedRegions": {
+    "aws": ["me-south-1", "me-central-1"],
+    "azure": ["uae-north", "uae-central"],
+    "gcp": ["me-central1", "me-west1"],
+    "oracle": ["me-dubai-1", "me-abudhabi-1"]
+  },
+  "restrictedDataTypes": [
+    "personal_data",
+    "sensitive_personal_data",
+    "health_data",
+    "biometric_data",
+    "financial_data",
+    "government_data"
+  ],
+  "freeZoneConsiderations": {
+    "ADGM": {
+      "description": "Abu Dhabi Global Market — GDPR-aligned data protection framework",
+      "dataProtectionLaw": "ADGM Data Protection Regulations 2021",
+      "residencyRequirement": "Recommended but not mandatory; adequate safeguards required for transfers",
+      "preferredRegions": {
+        "aws": ["me-south-1"],
+        "azure": ["uae-north"]
+      },
+      "transferMechanism": "Standard Contractual Clauses, Binding Corporate Rules, or adequacy determination",
+      "supervisoryAuthority": "ADGM Office of Data Protection"
+    },
+    "DIFC": {
+      "description": "Dubai International Financial Centre — Independent data protection regime",
+      "dataProtectionLaw": "DIFC Data Protection Law No. 5 of 2020",
+      "residencyRequirement": "Not mandatory; Commissioner-approved transfer mechanisms required",
+      "preferredRegions": {
+        "aws": ["me-south-1"],
+        "azure": ["uae-north"]
+      },
+      "transferMechanism": "Adequate jurisdiction, DIFC-approved SCCs, Binding Corporate Rules",
+      "supervisoryAuthority": "DIFC Commissioner of Data Protection"
+    }
+  },
+  "crossBorderRules": {
+    "defaultPolicy": "conditional",
+    "transferRequirements": [
+      "Receiving jurisdiction provides adequate level of data protection",
+      "Standard Contractual Clauses or Binding Corporate Rules in place",
+      "Data subject informed of the transfer and its purpose",
+      "UAE Data Office notified where required"
+    ],
+    "exemptions": [
+      "Transfer necessary for performance of a contract with the data subject",
+      "Explicit consent of the data subject for the specific transfer",
+      "Transfer necessary for important reasons of public interest"
+    ]
+  },
+  "backupResidency": {
+    "requirement": "Backups should reside within UAE-approved regions. Cross-border backup replication requires the same transfer safeguards as primary data.",
+    "allowedBackupRegions": {
+      "aws": ["me-south-1", "me-central-1"],
+      "azure": ["uae-north", "uae-central"]
+    },
+    "encryptionRequirement": "AES-256 minimum; keys managed within UAE or by UAE-approved provider"
+  },
+  "monitoring": {
+    "dataFlowAuditing": true,
+    "crossBorderAlerts": true,
+    "regionDriftDetection": true,
+    "freeZoneBoundaryMonitoring": true,
+    "alertChannels": ["security-team", "compliance-officer", "dpo"]
+  }
+}

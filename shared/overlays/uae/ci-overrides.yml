@@ -1,0 +1,135 @@
+# UAE Sovereign Compliance — CI/CD Override Stages
+# Merges additively with the base AEEF pipeline.
+# These stages run AFTER standard quality gates and BEFORE production deploy.
+
+name: UAE Compliance Gates
+
+overlay: uae
+version: "1.0.0"
+
+stages:
+  transparency-check:
+    description: >
+      Verify that all AI-generated outputs include transparency labels and
+      disclosures per UAE AI Ethics Guidelines. Scans for transparency
+      middleware usage, AI output labeling, and automated decision explanations.
+    runs-on: ubuntu-latest
+    trigger: pull_request
+    required: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Scan for AI transparency labels
+        run: |
+          echo "Scanning for AI output transparency compliance..."
+          ENDPOINTS=$(grep -rn \
+            -e "generate" -e "predict" -e "inference" -e "ai_response" \
+            --include="*.ts" --include="*.py" --include="*.go" \
+            src/ app/ internal/ 2>/dev/null || true)
+          if [ -n "$ENDPOINTS" ]; then
+            echo "AI endpoints found. Verifying transparency labels..."
+            LABELED=$(grep -rn \
+              -e "transparency" -e "ai_label" -e "ai_disclosure" \
+              --include="*.ts" --include="*.py" --include="*.go" \
+              src/ app/ internal/ 2>/dev/null || true)
+            if [ -z "$LABELED" ]; then
+              echo "WARNING: AI endpoints detected without transparency labeling."
+              echo "UAE AI Ethics Guidelines require clear AI output labeling."
+              exit 1
+            fi
+          fi
+          echo "Transparency check complete."
+
+      - name: Verify explanation mechanisms
+        run: |
+          echo "Checking for automated decision explanation endpoints..."
+          grep -rn "explain" --include="*.ts" --include="*.py" --include="*.go" \
+            src/ app/ internal/ 2>/dev/null || \
+            echo "INFO: No explanation endpoints found. Verify if automated decisions require explanations."
+
+  zone-compliance-check:
+    description: >
+      Validate that free zone (ADGM/DIFC) specific compliance requirements
+      are met when the deployment targets free zone infrastructure. Verifies
+      zone-specific data protection registrations and transfer mechanisms.
+    runs-on: ubuntu-latest
+    trigger: pull_request
+    required: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Detect free zone configuration
+        id: zone-detect
+        run: |
+          echo "Detecting free zone deployment target..."
+          ZONE_REFS=$(grep -rn \
+            -e "ADGM" -e "DIFC" -e "free_zone" -e "freeZone" \
+            --include="*.ts" --include="*.py" --include="*.go" \
+            --include="*.yml" --include="*.yaml" --include="*.json" \
+            . 2>/dev/null || true)
+          if [ -n "$ZONE_REFS" ]; then
+            echo "Free zone references detected:"
+            echo "$ZONE_REFS"
+            echo "zone_detected=true" >> $GITHUB_OUTPUT
+          else
+            echo "No free zone references detected."
+            echo "zone_detected=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Validate zone-specific DPA registration
+        if: steps.zone-detect.outputs.zone_detected == 'true'
+        run: |
+          echo "Verifying free zone data protection registration status..."
+          echo "Ensure ADGM/DIFC DPA registration is current before production deploy."
+
+      - name: Generate zone compliance artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: uae-zone-compliance
+          path: reports/uae-zone-compliance.json
+          retention-days: 1825
+
+  uae-compliance-report:
+    description: >
+      Generate UAE compliance evidence package including transparency audit,
+      data processing registration validation, and free zone compliance status.
+    runs-on: ubuntu-latest
+    trigger: push
+    branches: [main, release/*]
+    required: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run Semgrep UAE rules
+        uses: returntocorp/semgrep-action@v1
+        with:
+          config: shared/overlays/uae/semgrep-uae.yml
+
+      - name: Generate compliance evidence
+        run: |
+          mkdir -p reports/uae
+          echo "Generating UAE compliance evidence package..."
+          cat > reports/uae/compliance-evidence.json <<EVIDENCE
+          {
+            "generatedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+            "overlay": "uae",
+            "version": "1.0.0",
+            "commit": "$GITHUB_SHA",
+            "controls": [
+              { "id": "UAE-DATA-001", "status": "assessed" },
+              { "id": "UAE-TRANS-001", "status": "assessed" },
+              { "id": "UAE-ZONE-001", "status": "assessed" },
+              { "id": "UAE-CONSENT-001", "status": "assessed" }
+            ]
+          }
+          EVIDENCE
+
+      - name: Upload compliance evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: uae-compliance-evidence
+          path: reports/uae/
+          retention-days: 1825

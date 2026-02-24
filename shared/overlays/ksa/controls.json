@@ -1,0 +1,65 @@
+{
+  "overlay": "ksa",
+  "version": "1.0.0",
+  "authority": "SDAIA / NCA / SAMA",
+  "effectiveDate": "2025-01-01",
+  "description": "AEEF sovereign compliance overlay for the Kingdom of Saudi Arabia. Covers PDPL, NCA ECC, SDAIA AI Ethics, and SAMA CSF requirements.",
+  "controls": [
+    {
+      "id": "KSA-DATA-001",
+      "title": "Data Residency",
+      "requirement": "All personal data, sensitive personal data, and nationally significant data must be stored and processed within KSA borders or pre-approved jurisdictions with an adequacy determination. Cloud workloads must be pinned to KSA-approved regions.",
+      "enforcement": "automated",
+      "regulation": "PDPL Article 29 — Cross-Border Transfer Restrictions",
+      "severity": "critical"
+    },
+    {
+      "id": "KSA-CONSENT-001",
+      "title": "Consent Management",
+      "requirement": "Explicit, informed, and freely given consent must be obtained before processing personal data. Consent interfaces must support Arabic language. Consent records must include timestamp, scope, language presented, and withdrawal mechanism.",
+      "enforcement": "automated",
+      "regulation": "PDPL Articles 6–10 — Lawful Basis and Consent",
+      "severity": "critical"
+    },
+    {
+      "id": "KSA-AUDIT-001",
+      "title": "Audit Trail",
+      "requirement": "All data processing activities, access events, and AI inference decisions must produce tamper-evident audit logs. Logs must be retained for a minimum of 5 years and stored in append-only, cryptographically chained storage within KSA borders.",
+      "enforcement": "automated",
+      "regulation": "NCA ECC 2-3-1 — Logging and Monitoring; PDPL Article 32 — Record Keeping",
+      "severity": "high"
+    },
+    {
+      "id": "KSA-ETHICS-001",
+      "title": "AI Ethics Assessment",
+      "requirement": "AI systems must undergo an ethics impact assessment aligned with SDAIA AI Ethics Principles before production deployment. Assessment must cover fairness, transparency, accountability, privacy, and security dimensions. Re-assessment required upon material model changes.",
+      "enforcement": "manual",
+      "regulation": "SDAIA AI Ethics Principles 2023",
+      "severity": "high"
+    },
+    {
+      "id": "KSA-CRYPTO-001",
+      "title": "Cryptographic Standards",
+      "requirement": "All data at rest and in transit must use NCA ECC-approved cryptographic algorithms. Minimum AES-256 for symmetric encryption, RSA-2048 or ECC P-256 for asymmetric. TLS 1.2 is the minimum for transport; TLS 1.3 preferred. Key management must follow NCA guidelines.",
+      "enforcement": "automated",
+      "regulation": "NCA ECC 2-2-1 — Cryptographic Controls",
+      "severity": "critical"
+    },
+    {
+      "id": "KSA-FINANCE-001",
+      "title": "Financial Sector Compliance",
+      "requirement": "AI systems processing financial data or serving SAMA-regulated entities must comply with the SAMA Cyber Security Framework. This includes third-party risk assessment, business continuity planning, and incident reporting to SAMA within 24 hours of discovery.",
+      "enforcement": "manual",
+      "regulation": "SAMA Cyber Security Framework (CSF) v1.0",
+      "severity": "high"
+    },
+    {
+      "id": "KSA-NATIONAL-001",
+      "title": "National Data Classification",
+      "requirement": "Data must be classified according to the NCA National Data Governance Interim Regulations. Classifications include Top Secret, Secret, Confidential, and Restricted. AI training data containing classified information requires additional clearance and compartmented processing environments.",
+      "enforcement": "manual",
+      "regulation": "NCA National Data Governance Interim Regulations",
+      "severity": "high"
+    }
+  ]
+}

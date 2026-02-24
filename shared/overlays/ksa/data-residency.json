@@ -1,0 +1,58 @@
+{
+  "overlay": "ksa",
+  "version": "1.0.0",
+  "description": "Data residency configuration for KSA PDPL and NCA compliance.",
+  "allowedRegions": {
+    "aws": ["me-south-1", "me-central-1"],
+    "azure": ["saudi-arabia"],
+    "gcp": ["me-central1", "me-west1"],
+    "oracle": ["me-jeddah-1", "me-riyadh-1"]
+  },
+  "restrictedDataTypes": [
+    "personal_data",
+    "sensitive_personal_data",
+    "financial_data",
+    "health_data",
+    "national_security_data",
+    "government_data"
+  ],
+  "crossBorderRules": {
+    "defaultPolicy": "deny",
+    "transferRequirements": [
+      "Data Protection Authority (DPA) approval obtained",
+      "Adequate level of protection in receiving jurisdiction confirmed",
+      "Binding contractual clauses executed between data exporter and importer",
+      "Data subject explicitly consented to the specific transfer"
+    ],
+    "exemptions": [
+      "Anonymized or aggregated data with no re-identification risk",
+      "Publicly available data not derived from personal data processing"
+    ],
+    "approvalProcess": {
+      "authority": "Saudi Data and Artificial Intelligence Authority (SDAIA)",
+      "requiredDocuments": [
+        "Transfer Impact Assessment",
+        "Recipient country adequacy analysis",
+        "Data Processing Agreement with Standard Contractual Clauses"
+      ],
+      "estimatedTimeline": "30-60 business days"
+    }
+  },
+  "backupResidency": {
+    "requirement": "All backups and disaster recovery replicas must reside within KSA-approved regions.",
+    "allowedBackupRegions": {
+      "aws": ["me-south-1", "me-central-1"],
+      "azure": ["saudi-arabia"],
+      "gcp": ["me-central1"],
+      "oracle": ["me-jeddah-1", "me-riyadh-1"]
+    },
+    "encryptionRequirement": "AES-256 with keys managed in KSA-resident HSM",
+    "retentionPolicy": "Backup retention must not exceed the lawful processing period for the data category"
+  },
+  "monitoring": {
+    "dataFlowAuditing": true,
+    "crossBorderAlerts": true,
+    "regionDriftDetection": true,
+    "alertChannels": ["security-team", "compliance-officer", "dpo"]
+  }
+}

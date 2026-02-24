@@ -1,0 +1,86 @@
+groups:
+  - name: aeef-drift
+    interval: 60s
+    rules:
+      - alert: LinterConfigDrift
+        expr: aeef_baseline_compliance_percent{category="linting"} < 100
+        for: 5m
+        labels:
+          severity: warning
+          category: drift
+        annotations:
+          summary: "Linter configuration has drifted from baseline"
+          description: "Linting compliance is at {{ $value }}%. Expected 100%. Check .eslintrc, .prettierrc, or equivalent linter configs against .aeef/baselines/."
+
+      - alert: CIPipelineDrift
+        expr: aeef_baseline_compliance_percent{category="ci"} < 100
+        for: 5m
+        labels:
+          severity: warning
+          category: drift
+        annotations:
+          summary: "CI pipeline configuration has drifted from baseline"
+          description: "CI pipeline compliance is at {{ $value }}%. Expected 100%. Check .github/workflows/ or equivalent CI configs against .aeef/baselines/."
+
+      - alert: SecurityPolicyDrift
+        expr: aeef_baseline_compliance_percent{category="security"} < 100
+        for: 5m
+        labels:
+          severity: critical
+          category: drift
+        annotations:
+          summary: "Security policy configuration has drifted from baseline"
+          description: "Security compliance is at {{ $value }}%. Expected 100%. Check .semgrep/ rules and security policies against .aeef/baselines/."
+
+      - alert: CoverageBelowThreshold
+        expr: aeef_test_coverage_percent < 80
+        for: 10m
+        labels:
+          severity: warning
+          category: quality
+        annotations:
+          summary: "Test coverage has dropped below 80% threshold"
+          description: "Current test coverage is {{ $value }}%. The AEEF minimum threshold is 80%."
+
+      - alert: MutationScoreBelowThreshold
+        expr: aeef_mutation_score_percent < 70
+        for: 10m
+        labels:
+          severity: warning
+          category: quality
+        annotations:
+          summary: "Mutation testing score has dropped below 70% threshold"
+          description: "Current mutation score is {{ $value }}%. The AEEF minimum threshold is 70%."
+
+  - name: aeef-operational
+    interval: 30s
+    rules:
+      - alert: HighErrorRate
+        expr: rate(aeef_http_errors_total[5m]) / rate(aeef_http_requests_total[5m]) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+          category: operational
+        annotations:
+          summary: "High HTTP error rate detected"
+          description: "Error rate is {{ $value | humanizePercentage }} over the last 5 minutes. Threshold is 5%."
+
+      - alert: HealthCheckFailing
+        expr: aeef_healthcheck_status == 0
+        for: 2m
+        labels:
+          severity: critical
+          category: operational
+        annotations:
+          summary: "AEEF health check is failing"
+          description: "Health check '{{ $labels.check }}' has been failing for more than 2 minutes."
+
+      - alert: PushgatewayDown
+        expr: up{job="pushgateway"} == 0
+        for: 5m
+        labels:
+          severity: warning
+          category: operational
+        annotations:
+          summary: "Prometheus Pushgateway is down"
+          description: "The Pushgateway instance has been unreachable for more than 5 minutes. Metric collection from batch jobs may be affected."

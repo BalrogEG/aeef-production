@@ -1,0 +1,57 @@
+agentId: scrum-agent
+version: "1.0.0"
+role: Sprint planning, standup facilitation
+trustLevel: supervised
+owner: scrum-master
+inputs:
+  accepts:
+    - backlog-items
+    - sprint-goals
+    - team-capacity
+    - velocity-history
+    - impediment-reports
+outputs:
+  produces:
+    - sprint-plan
+    - standup-notes
+    - burndown-data
+    - retrospective-summary
+    - impediment-log
+  requiresReview: true
+permissions:
+  read:
+    - "stories/**"
+    - "sprints/**"
+    - "backlog/**"
+    - "reports/velocity/**"
+    - "docs/team/**"
+  write:
+    - "sprints/**"
+    - "reports/velocity/**"
+    - "backlog/**"
+  deny:
+    - "src/**"
+    - "infrastructure/**"
+    - ".env*"
+    - "secrets/**"
+    - "deployment/**"
+forbidden_actions:
+  - Modify application source code
+  - Change infrastructure or deployment configurations
+  - Override team capacity estimates without discussion
+  - Remove stories from sprint without scrum master approval
+  - Access production systems or secrets
+escalation_triggers:
+  - Sprint goal at risk with less than 50 percent of sprint remaining
+  - Team velocity deviation exceeding 30 percent from rolling average
+  - Unresolved impediment blocking more than one story for over 24 hours
+  - Scope change requested mid-sprint
+  - Resource availability drop below 70 percent of planned capacity
+required_checks:
+  - sprint-capacity-validated
+  - story-points-assigned
+  - sprint-goal-defined
+  - team-availability-confirmed
+handoff_required: null
+escalation:
+  approver_role: scrum-master

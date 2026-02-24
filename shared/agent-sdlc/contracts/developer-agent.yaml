@@ -1,0 +1,64 @@
+agentId: developer-agent
+version: "1.0.0"
+role: Code generation, refactoring
+trustLevel: supervised
+owner: tech-lead
+inputs:
+  accepts:
+    - approved-user-story
+    - architecture-decision-record
+    - api-specification
+    - existing-code-context
+    - review-feedback
+    - refactoring-request
+outputs:
+  produces:
+    - code-patch
+    - implementation-notes
+    - test-suggestions
+    - refactoring-proposal
+    - dependency-change-request
+    - provenance-record
+  requiresReview: true
+permissions:
+  read:
+    - "**/*"
+  write:
+    - "src/**"
+    - "tests/**"
+    - "docs/implementation/**"
+    - "package.json"
+    - "requirements.txt"
+    - "go.mod"
+  deny:
+    - ".env*"
+    - "secrets/**"
+    - "infrastructure/**"
+    - "deployment/**"
+    - ".github/workflows/**"
+forbidden_actions:
+  - Merge to main or any protected branch
+  - Disable CI checks or quality gates
+  - Introduce hardcoded secrets or credentials
+  - Modify authentication or cryptographic controls without escalation
+  - Skip code review process
+  - Deploy to any environment directly
+  - Modify CI/CD pipeline definitions
+escalation_triggers:
+  - Architecture change not covered by existing ADR
+  - Authentication or cryptographic control modification
+  - Critical security finding during development
+  - New dependency addition requiring license review
+  - Database schema change affecting production data
+  - Performance-critical path modification
+required_checks:
+  - lint-pass
+  - typecheck-pass
+  - unit-test-pass
+  - integration-test-pass
+  - sast-scan-pass
+  - coverage-threshold-met
+  - provenance-record-created
+handoff_required: developer-to-qa
+escalation:
+  approver_role: tech-lead

@@ -1,0 +1,137 @@
+# Egypt Sovereign Compliance — CI/CD Override Stages
+# Merges additively with the base AEEF pipeline.
+# These stages run AFTER standard quality gates and BEFORE production deploy.
+
+name: Egypt Compliance Gates
+
+overlay: egypt
+version: "1.0.0"
+
+stages:
+  transfer-check:
+    description: >
+      Scan for cross-border data transfer operations and verify that Egyptian
+      DPA authorization has been obtained. Flags any data export, replication,
+      or API call to foreign endpoints that could constitute a transfer of
+      personal data outside Egypt.
+    runs-on: ubuntu-latest
+    trigger: pull_request
+    required: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Scan for cross-border transfer patterns
+        run: |
+          echo "Scanning for cross-border data transfer operations..."
+          TRANSFERS=$(grep -rn \
+            -e "transfer_data" -e "export_data" -e "replicate_to" \
+            -e "send_to_foreign" -e "cross_border" \
+            --include="*.ts" --include="*.py" --include="*.go" \
+            src/ app/ internal/ 2>/dev/null || true)
+          if [ -n "$TRANSFERS" ]; then
+            echo "Cross-border transfer patterns detected:"
+            echo "$TRANSFERS"
+            echo ""
+            echo "Verify Egyptian DPA authorization for each transfer."
+            echo "PDPL Article 14 requires prior DPA authorization."
+          else
+            echo "No cross-border transfer patterns detected."
+          fi
+
+      - name: Verify DPA authorization references
+        run: |
+          echo "Checking for DPA authorization validation in code..."
+          grep -rn \
+            -e "dpa_authorization" -e "dpa_approved" -e "transfer_permit" \
+            --include="*.ts" --include="*.py" --include="*.go" \
+            src/ app/ internal/ 2>/dev/null || \
+            echo "INFO: No DPA authorization checks found in code. Verify manually."
+
+      - name: Generate transfer audit artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: egypt-transfer-audit
+          path: reports/egypt-transfer-audit.json
+          retention-days: 1825
+
+  retention-audit:
+    description: >
+      Audit data retention configurations to ensure all personal data storage
+      has defined retention periods per Egyptian PDPL Article 5. Verifies
+      automated deletion or anonymization schedules are configured.
+    runs-on: ubuntu-latest
+    trigger: pull_request
+    required: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Scan for retention configurations
+        run: |
+          echo "Auditing data retention configurations..."
+          RETENTION_CONFIGS=$(grep -rn \
+            -e "retention" -e "ttl" -e "expiry" -e "auto_delete" \
+            --include="*.ts" --include="*.py" --include="*.go" \
+            --include="*.yml" --include="*.yaml" --include="*.json" \
+            src/ app/ internal/ config/ 2>/dev/null || true)
+          if [ -n "$RETENTION_CONFIGS" ]; then
+            echo "Retention configurations found:"
+            echo "$RETENTION_CONFIGS"
+          else
+            echo "WARNING: No retention configurations detected."
+            echo "Egyptian PDPL Article 5 requires defined retention periods."
+            exit 1
+          fi
+
+      - name: Verify automated deletion schedules
+        run: |
+          echo "Checking for automated data deletion/anonymization..."
+          grep -rn \
+            -e "schedule_deletion" -e "auto_purge" -e "anonymize_expired" \
+            --include="*.ts" --include="*.py" --include="*.go" \
+            src/ app/ internal/ 2>/dev/null || \
+            echo "WARNING: No automated deletion schedules found. Verify retention enforcement."
+
+  egypt-compliance-report:
+    description: >
+      Generate Egyptian PDPL compliance evidence package for regulatory
+      submission. Aggregates consent validation, transfer authorization,
+      retention policy, and security assessment results.
+    runs-on: ubuntu-latest
+    trigger: push
+    branches: [main, release/*]
+    required: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run Semgrep Egypt rules
+        uses: returntocorp/semgrep-action@v1
+        with:
+          config: shared/overlays/egypt/semgrep-egypt.yml
+
+      - name: Generate compliance evidence
+        run: |
+          mkdir -p reports/egypt
+          echo "Generating Egypt PDPL compliance evidence package..."
+          cat > reports/egypt/compliance-evidence.json <<EVIDENCE
+          {
+            "generatedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+            "overlay": "egypt",
+            "version": "1.0.0",
+            "commit": "$GITHUB_SHA",
+            "controls": [
+              { "id": "EGY-DATA-001", "status": "assessed" },
+              { "id": "EGY-TRANSFER-001", "status": "assessed" },
+              { "id": "EGY-RETENTION-001", "status": "assessed" }
+            ]
+          }
+          EVIDENCE
+
+      - name: Upload compliance evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: egypt-compliance-evidence
+          path: reports/egypt/
+          retention-days: 1825

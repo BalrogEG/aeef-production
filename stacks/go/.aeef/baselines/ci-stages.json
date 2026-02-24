@@ -1,0 +1,111 @@
+{
+  "$schema": "https://aeef.dev/schemas/baseline/v1",
+  "baseline_type": "ci-stages",
+  "version": "1.0.0",
+  "created_at": "2026-02-24T00:00:00Z",
+  "stack": "go",
+  "tier": "production",
+  "description": "AEEF baseline for the 10-stage CI pipeline. Drift detection verifies all required stages are present and correctly configured.",
+  "required_stages": [
+    {
+      "stage": 1,
+      "name": "golangci-lint",
+      "job_id": "golangci-lint",
+      "command": "golangci-lint run",
+      "required": true,
+      "blocking": true
+    },
+    {
+      "stage": 2,
+      "name": "go-vet",
+      "job_id": "go-vet",
+      "command": "go vet ./...",
+      "required": true,
+      "blocking": true
+    },
+    {
+      "stage": 3,
+      "name": "go-test-unit",
+      "job_id": "go-test-unit",
+      "command": "go test -race -coverprofile=coverage.out -covermode=atomic ./...",
+      "required": true,
+      "blocking": true,
+      "thresholds": {
+        "coverage_minimum": 80,
+        "race_detector": true
+      }
+    },
+    {
+      "stage": 4,
+      "name": "go-mutesting",
+      "job_id": "go-mutesting",
+      "command": "go-mutesting ./...",
+      "required": true,
+      "blocking": false
+    },
+    {
+      "stage": 5,
+      "name": "go-test-integration",
+      "job_id": "go-test-integration",
+      "command": "go test -tags=integration -v -count=1 ./tests/integration/...",
+      "required": true,
+      "blocking": true,
+      "services": ["postgres", "redis"]
+    },
+    {
+      "stage": 6,
+      "name": "govulncheck",
+      "job_id": "govulncheck",
+      "command": "govulncheck ./...",
+      "required": true,
+      "blocking": true
+    },
+    {
+      "stage": 7,
+      "name": "license-check",
+      "job_id": "license-check",
+      "command": "go-licenses check ./...",
+      "required": true,
+      "blocking": true
+    },
+    {
+      "stage": 8,
+      "name": "sbom",
+      "job_id": "sbom",
+      "command": "cyclonedx-gomod mod -json -output sbom.json",
+      "required": true,
+      "blocking": false
+    },
+    {
+      "stage": 9,
+      "name": "schema-validate",
+      "job_id": "schema-validate",
+      "command": "go run scripts/validate-schemas.go",
+      "required": true,
+      "blocking": true
+    },
+    {
+      "stage": 10,
+      "name": "provenance",
+      "job_id": "provenance",
+      "command": "go run scripts/generate-provenance.go --output=./provenance",
+      "required": true,
+      "blocking": false
+    }
+  ],
+  "quality_gate": {
+    "job_id": "quality-gate",
+    "requires_all_stages": true,
+    "fail_on_any_failure": true
+  },
+  "required_services": {
+    "postgres": {
+      "image": "postgres:16-alpine",
+      "required_for": ["go-test-integration"]
+    },
+    "redis": {
+      "image": "redis:7-alpine",
+      "required_for": ["go-test-integration"]
+    }
+  }
+}

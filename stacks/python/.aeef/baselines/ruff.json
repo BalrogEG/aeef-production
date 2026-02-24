@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "tool": "ruff",
+  "lineLength": 100,
+  "lint": {
+    "select": ["E", "F", "I", "UP", "B"],
+    "ignore": []
+  },
+  "format": {
+    "quoteStyle": "double"
+  }
+}

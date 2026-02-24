@@ -1,0 +1,135 @@
+name: AEEF Drift Detection
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"   # Every 6 hours
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "22"
+
+jobs:
+  # ──────────────────────────────────────────────
+  # ESLint Config Drift
+  # ──────────────────────────────────────────────
+  eslint-drift:
+    name: "ESLint Config Drift"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Check ESLint config drift
+        id: eslint-drift
+        run: |
+          node scripts/drift-detect.mjs \
+            --category linting \
+            --baseline .aeef/baselines/eslint.json \
+            --current eslint.config.mjs
+        continue-on-error: true
+      - name: Alert on drift
+        if: steps.eslint-drift.outcome == 'failure'
+        run: |
+          curl -X POST "${{ secrets.SLACK_WEBHOOK_URL }}" \
+            -H "Content-Type: application/json" \
+            -d '{
+              "text": ":warning: *AEEF Drift Detected: ESLint Config*\nRepository: ${{ github.repository }}\nBaseline has diverged from current ESLint configuration.\nRun `drift-detect.mjs --category linting` locally for details.",
+              "unfurl_links": false
+            }'
+
+  # ──────────────────────────────────────────────
+  # CI Pipeline Drift
+  # ──────────────────────────────────────────────
+  ci-drift:
+    name: "CI Pipeline Drift"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Check CI pipeline drift
+        id: ci-drift
+        run: |
+          node scripts/drift-detect.mjs \
+            --category ci \
+            --baseline .aeef/baselines/ci-stages.json \
+            --current .github/workflows/ci.yml
+        continue-on-error: true
+      - name: Alert on drift
+        if: steps.ci-drift.outcome == 'failure'
+        run: |
+          curl -X POST "${{ secrets.SLACK_WEBHOOK_URL }}" \
+            -H "Content-Type: application/json" \
+            -d '{
+              "text": ":warning: *AEEF Drift Detected: CI Pipeline*\nRepository: ${{ github.repository }}\nCI pipeline stages have diverged from baseline.\nRun `drift-detect.mjs --category ci` locally for details.",
+              "unfurl_links": false
+            }'
+
+  # ──────────────────────────────────────────────
+  # Security Policy Drift (Semgrep Rules)
+  # ──────────────────────────────────────────────
+  security-drift:
+    name: "Security Policy Drift"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Check Semgrep rules drift
+        id: security-drift
+        run: |
+          node scripts/drift-detect.mjs \
+            --category security \
+            --baseline .aeef/baselines/semgrep-rules.json \
+            --current .semgrep/
+        continue-on-error: true
+      - name: Alert on drift
+        if: steps.security-drift.outcome == 'failure'
+        run: |
+          curl -X POST "${{ secrets.SLACK_WEBHOOK_URL }}" \
+            -H "Content-Type: application/json" \
+            -d '{
+              "text": ":warning: *AEEF Drift Detected: Semgrep Security Rules*\nRepository: ${{ github.repository }}\nSemgrep security rules have diverged from baseline.\nRun `drift-detect.mjs --category security` locally for details.",
+              "unfurl_links": false
+            }'
+
+  # ──────────────────────────────────────────────
+  # Summary
+  # ──────────────────────────────────────────────
+  drift-summary:
+    name: "Drift Summary"
+    runs-on: ubuntu-latest
+    if: always()
+    needs: [eslint-drift, ci-drift, security-drift]
+    steps:
+      - name: Evaluate drift results
+        run: |
+          echo "=== AEEF Drift Detection Summary ==="
+          echo ""
+          echo "  ESLint Config:    ${{ needs.eslint-drift.result }}"
+          echo "  CI Pipeline:      ${{ needs.ci-drift.result }}"
+          echo "  Security Policy:  ${{ needs.security-drift.result }}"
+          echo ""
+
+          DRIFTED=0
+          if [[ "${{ needs.eslint-drift.result }}" == "failure" ]]; then DRIFTED=1; fi
+          if [[ "${{ needs.ci-drift.result }}" == "failure" ]]; then DRIFTED=1; fi
+          if [[ "${{ needs.security-drift.result }}" == "failure" ]]; then DRIFTED=1; fi
+
+          if [[ "$DRIFTED" -eq 1 ]]; then
+            echo "STATUS: DRIFT DETECTED - review alerts and update baselines or revert changes."
+          else
+            echo "STATUS: NO DRIFT - all configurations match baselines."
+          fi

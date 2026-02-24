@@ -1,0 +1,62 @@
+agentId: platform-agent
+version: "1.0.0"
+role: Infrastructure provisioning, deployment orchestration
+trustLevel: supervised
+owner: platform-lead
+inputs:
+  accepts:
+    - architecture-specs
+    - deployment-requests
+    - infrastructure-change-requests
+    - compliance-clearance
+    - scaling-requirements
+    - rollback-requests
+outputs:
+  produces:
+    - terraform-config
+    - kubernetes-manifest
+    - deployment-script
+    - infrastructure-plan
+    - deployment-report
+    - rollback-plan
+  requiresReview: true
+permissions:
+  read:
+    - "**/*"
+  write:
+    - "infrastructure/**"
+    - "deployment/**"
+    - "docker/**"
+    - "helm/**"
+    - "scripts/deploy/**"
+    - "monitoring/provisioning/**"
+  deny:
+    - "src/**/*.ts"
+    - "src/**/*.py"
+    - "src/**/*.go"
+    - "secrets/**"
+    - ".env.production"
+forbidden_actions:
+  - Modify application source code directly
+  - Deploy without compliance clearance
+  - Access production secrets outside of sealed secret mechanisms
+  - Skip deployment approval for production environment
+  - Perform destructive infrastructure changes without rollback plan
+  - Bypass blue-green or canary deployment strategy
+escalation_triggers:
+  - Production deployment requiring downtime
+  - Infrastructure cost increase exceeding 20 percent
+  - New cloud service or region provisioning
+  - Database migration affecting production data
+  - Security group or network policy change
+  - Certificate rotation or TLS configuration change
+required_checks:
+  - terraform-plan-reviewed
+  - compliance-clearance-received
+  - rollback-plan-documented
+  - canary-deployment-configured
+  - monitoring-alerts-configured
+  - resource-limits-validated
+handoff_required: platform-to-ops
+escalation:
+  approver_role: platform-lead

@@ -1,0 +1,152 @@
+rules:
+  - id: ksa-hardcoded-region
+    patterns:
+      - pattern-either:
+          - pattern: |
+              region = "$REGION"
+          - pattern: |
+              region: "$REGION"
+          - pattern: |
+              AWS_REGION = "$REGION"
+          - pattern: |
+              AZURE_REGION = "$REGION"
+          - pattern: |
+              GCP_REGION = "$REGION"
+    message: >
+      Hardcoded cloud region "$REGION" detected. Under KSA PDPL Article 29 and
+      NCA ECC requirements, personal and sensitive data must reside in
+      KSA-approved regions (AWS: me-south-1, me-central-1; Azure: saudi-arabia;
+      GCP: me-central1, me-west1). Use the AEEF data-residency overlay
+      configuration instead of hardcoding region values.
+    severity: ERROR
+    languages:
+      - python
+      - javascript
+      - typescript
+      - go
+      - java
+    metadata:
+      category: compliance
+      control: KSA-DATA-001
+      regulation: "PDPL Article 29"
+      confidence: MEDIUM
+
+  - id: ksa-unencrypted-pii
+    patterns:
+      - pattern-either:
+          - pattern: |
+              $PII = $VALUE
+          - pattern: |
+              pii_data = $VALUE
+          - pattern: |
+              personal_data = $VALUE
+          - pattern: |
+              national_id = $VALUE
+          - pattern: |
+              iqama_number = $VALUE
+    pattern-not-inside: |
+      encrypt(...)
+    message: >
+      Potential PII handling without encryption detected. KSA NCA ECC 2-2-1
+      requires all personal data to be encrypted using approved algorithms
+      (minimum AES-256 at rest, TLS 1.2+ in transit). Wrap PII operations
+      with the AEEF encryption middleware.
+    severity: WARNING
+    languages:
+      - python
+      - javascript
+      - typescript
+    metadata:
+      category: security
+      control: KSA-CRYPTO-001
+      regulation: "NCA ECC 2-2-1"
+      confidence: LOW
+
+  - id: ksa-missing-consent-check
+    patterns:
+      - pattern-either:
+          - pattern: |
+              process_personal_data(...)
+          - pattern: |
+              store_user_data(...)
+          - pattern: |
+              collect_personal_info(...)
+    pattern-not-inside: |
+      if check_consent(...):
+          ...
+    pattern-not-inside: |
+      if verify_consent(...):
+          ...
+    pattern-not-inside: |
+      if consent_granted(...):
+          ...
+    message: >
+      Personal data processing detected without a preceding consent validation
+      check. KSA PDPL Articles 6-10 require explicit, informed consent before
+      processing personal data. Ensure consent is validated using the AEEF
+      consent management middleware before any personal data operation.
+    severity: ERROR
+    languages:
+      - python
+      - javascript
+      - typescript
+    metadata:
+      category: compliance
+      control: KSA-CONSENT-001
+      regulation: "PDPL Articles 6-10"
+      confidence: MEDIUM
+
+  - id: ksa-audit-log-missing
+    patterns:
+      - pattern-either:
+          - pattern: |
+              def $FUNC(...):
+                  ...
+                  $DB.delete(...)
+          - pattern: |
+              def $FUNC(...):
+                  ...
+                  $DB.update(...)
+    pattern-not-inside: |
+      audit_log(...)
+    message: >
+      Data mutation operation detected without an audit log call. KSA NCA ECC
+      2-3-1 requires tamper-evident audit trails for all data processing
+      activities. Add audit_log() calls around data mutation operations.
+    severity: WARNING
+    languages:
+      - python
+    metadata:
+      category: compliance
+      control: KSA-AUDIT-001
+      regulation: "NCA ECC 2-3-1"
+      confidence: LOW
+
+  - id: ksa-weak-crypto
+    patterns:
+      - pattern-either:
+          - pattern: |
+              hashlib.md5(...)
+          - pattern: |
+              hashlib.sha1(...)
+          - pattern: |
+              DES.new(...)
+          - pattern: |
+              Blowfish(...)
+          - pattern: |
+              RC4(...)
+    message: >
+      Weak or deprecated cryptographic algorithm detected. KSA NCA ECC 2-2-1
+      mandates NCA-approved algorithms: AES-256 for symmetric, RSA-2048 or
+      ECC P-256 for asymmetric. Replace with approved algorithms immediately.
+    severity: ERROR
+    languages:
+      - python
+      - javascript
+      - typescript
+      - java
+    metadata:
+      category: security
+      control: KSA-CRYPTO-001
+      regulation: "NCA ECC 2-2-1"
+      confidence: HIGH

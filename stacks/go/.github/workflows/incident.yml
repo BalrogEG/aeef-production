@@ -1,0 +1,189 @@
+# AEEF Production Tier – Incident Response Workflow
+# Manual dispatch for production incidents: triage, conditional rollback, and record.
+
+name: AEEF Incident Response
+
+on:
+  workflow_dispatch:
+    inputs:
+      severity:
+        description: "Incident severity (P1-P4)"
+        required: true
+        type: choice
+        options:
+          - P1-Critical
+          - P2-High
+          - P3-Medium
+          - P4-Low
+      description:
+        description: "Brief incident description"
+        required: true
+        type: string
+      rollback:
+        description: "Perform automatic rollback?"
+        required: true
+        type: boolean
+        default: false
+      rollback_tag:
+        description: "Tag/SHA to rollback to (required if rollback=true)"
+        required: false
+        type: string
+      affected_services:
+        description: "Comma-separated list of affected services"
+        required: false
+        type: string
+        default: "api"
+
+permissions:
+  contents: read
+  issues: write
+
+env:
+  SLACK_WEBHOOK: ${{ secrets.AEEF_SLACK_WEBHOOK }}
+
+jobs:
+  # ──────────────────────────────────────────────
+  # Phase 1 – Triage
+  # ──────────────────────────────────────────────
+  triage:
+    name: "Phase 1 · Triage"
+    runs-on: ubuntu-latest
+    outputs:
+      incident_id: ${{ steps.create-id.outputs.incident_id }}
+      needs_rollback: ${{ github.event.inputs.rollback }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate incident ID
+        id: create-id
+        run: |
+          INCIDENT_ID="INC-$(date +%Y%m%d)-$(echo $RANDOM | md5sum | head -c 6)"
+          echo "incident_id=$INCIDENT_ID" >> "$GITHUB_OUTPUT"
+          echo "Incident ID: $INCIDENT_ID"
+
+      - name: Log triage details
+        run: |
+          echo "============================================"
+          echo "  AEEF INCIDENT TRIAGE"
+          echo "============================================"
+          echo "Incident ID:       ${{ steps.create-id.outputs.incident_id }}"
+          echo "Severity:          ${{ github.event.inputs.severity }}"
+          echo "Description:       ${{ github.event.inputs.description }}"
+          echo "Affected Services: ${{ github.event.inputs.affected_services }}"
+          echo "Rollback Request:  ${{ github.event.inputs.rollback }}"
+          echo "Rollback Target:   ${{ github.event.inputs.rollback_tag }}"
+          echo "Triggered by:      ${{ github.actor }}"
+          echo "Timestamp:         $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo "============================================"
+
+      - name: Notify Slack – Incident Opened
+        if: env.SLACK_WEBHOOK != ''
+        run: |
+          curl -X POST "$SLACK_WEBHOOK" \
+            -H 'Content-Type: application/json' \
+            -d '{
+              "text": "AEEF INCIDENT OPENED: ${{ steps.create-id.outputs.incident_id }}\nSeverity: ${{ github.event.inputs.severity }}\nDescription: ${{ github.event.inputs.description }}\nAffected: ${{ github.event.inputs.affected_services }}\nTriggered by: ${{ github.actor }}"
+            }'
+
+  # ──────────────────────────────────────────────
+  # Phase 2 – Conditional Rollback
+  # ──────────────────────────────────────────────
+  rollback:
+    name: "Phase 2 · Rollback"
+    runs-on: ubuntu-latest
+    needs: [triage]
+    if: github.event.inputs.rollback == 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate rollback target
+        run: |
+          if [ -z "${{ github.event.inputs.rollback_tag }}" ]; then
+            echo "::error::Rollback requested but no target tag/SHA provided."
+            exit 1
+          fi
+          echo "Validating rollback target: ${{ github.event.inputs.rollback_tag }}"
+          git rev-parse --verify "${{ github.event.inputs.rollback_tag }}" || {
+            echo "::error::Invalid rollback target: ${{ github.event.inputs.rollback_tag }}"
+            exit 1
+          }
+
+      - name: Execute rollback
+        run: |
+          echo "============================================"
+          echo "  EXECUTING ROLLBACK"
+          echo "============================================"
+          echo "Incident:  ${{ needs.triage.outputs.incident_id }}"
+          echo "Target:    ${{ github.event.inputs.rollback_tag }}"
+          echo "Services:  ${{ github.event.inputs.affected_services }}"
+          echo ""
+          echo "Rollback steps:"
+          echo "  1. Tag current state as pre-rollback checkpoint"
+          echo "  2. Deploy target revision"
+          echo "  3. Verify health checks"
+          echo ""
+          echo "NOTE: In production, this step triggers your deployment"
+          echo "      pipeline targeting the specified revision."
+          echo "============================================"
+
+      - name: Notify Slack – Rollback Executed
+        if: env.SLACK_WEBHOOK != ''
+        run: |
+          curl -X POST "$SLACK_WEBHOOK" \
+            -H 'Content-Type: application/json' \
+            -d '{
+              "text": "AEEF ROLLBACK EXECUTED: ${{ needs.triage.outputs.incident_id }}\nTarget: ${{ github.event.inputs.rollback_tag }}\nServices: ${{ github.event.inputs.affected_services }}"
+            }'
+
+  # ──────────────────────────────────────────────
+  # Phase 3 – Incident Record
+  # ──────────────────────────────────────────────
+  incident-record:
+    name: "Phase 3 · Incident Record"
+    runs-on: ubuntu-latest
+    if: always()
+    needs: [triage, rollback]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate incident record
+        run: |
+          mkdir -p incident-records
+          cat > "incident-records/${{ needs.triage.outputs.incident_id }}.json" <<RECORD
+          {
+            "incident_id": "${{ needs.triage.outputs.incident_id }}",
+            "severity": "${{ github.event.inputs.severity }}",
+            "description": "${{ github.event.inputs.description }}",
+            "affected_services": "${{ github.event.inputs.affected_services }}",
+            "rollback_performed": ${{ github.event.inputs.rollback }},
+            "rollback_target": "${{ github.event.inputs.rollback_tag }}",
+            "rollback_result": "${{ needs.rollback.result }}",
+            "triggered_by": "${{ github.actor }}",
+            "opened_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+            "workflow_run": "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}",
+            "aeef_framework": {
+              "stack": "go",
+              "tier": "production"
+            }
+          }
+          RECORD
+
+          echo "Incident record created:"
+          cat "incident-records/${{ needs.triage.outputs.incident_id }}.json"
+
+      - name: Upload incident record
+        uses: actions/upload-artifact@v4
+        with:
+          name: incident-record-${{ needs.triage.outputs.incident_id }}
+          path: incident-records/
+
+      - name: Notify Slack – Incident Recorded
+        if: env.SLACK_WEBHOOK != ''
+        run: |
+          curl -X POST "$SLACK_WEBHOOK" \
+            -H 'Content-Type: application/json' \
+            -d '{
+              "text": "AEEF INCIDENT RECORDED: ${{ needs.triage.outputs.incident_id }}\nSeverity: ${{ github.event.inputs.severity }}\nRollback: ${{ needs.rollback.result || '\''skipped'\'' }}\nRecord archived as workflow artifact."
+            }'

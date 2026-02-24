@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aeef.ai/schemas/incident-record.schema.json",
+  "title": "AEEF Incident Record",
+  "type": "object",
+  "required": ["incidentId", "severity", "type", "detectedAt", "status"],
+  "properties": {
+    "incidentId": { "type": "string", "format": "uuid" },
+    "severity": { "type": "string", "enum": ["P1", "P2", "P3", "P4"] },
+    "type": { "type": "string" },
+    "detectedAt": { "type": "string", "format": "date-time" },
+    "status": { "type": "string", "enum": ["open", "investigating", "mitigated", "resolved"] },
+    "description": { "type": "string" },
+    "resolvedAt": { "type": "string", "format": "date-time" },
+    "affectedServices": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "rootCause": { "type": "string" },
+    "actionsTaken": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["timestamp", "action", "automated", "actor"],
+        "properties": {
+          "timestamp": { "type": "string", "format": "date-time" },
+          "action": { "type": "string" },
+          "automated": { "type": "boolean" },
+          "actor": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "postMortem": {
+      "type": "object",
+      "properties": {
+        "timeline": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["timestamp", "event"],
+            "properties": {
+              "timestamp": { "type": "string", "format": "date-time" },
+              "event": { "type": "string" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "rootCauseAnalysis": { "type": "string" },
+        "actionItems": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["owner", "task", "dueDate"],
+            "properties": {
+              "owner": { "type": "string" },
+              "task": { "type": "string" },
+              "dueDate": { "type": "string", "format": "date" }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

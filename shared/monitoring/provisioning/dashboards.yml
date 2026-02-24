@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: 'AEEF Dashboards'
+    folder: 'AEEF'
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards

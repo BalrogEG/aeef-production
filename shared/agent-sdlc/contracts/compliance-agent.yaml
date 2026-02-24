@@ -1,0 +1,59 @@
+agentId: compliance-agent
+version: "1.0.0"
+role: Policy validation, audit evidence generation
+trustLevel: autonomous
+owner: compliance-officer
+inputs:
+  accepts:
+    - code-changes
+    - policy-definitions
+    - regulatory-requirements
+    - security-review-report
+    - architecture-decision-records
+    - deployment-manifests
+outputs:
+  produces:
+    - compliance-report
+    - audit-evidence-package
+    - policy-violation-alert
+    - regulatory-mapping
+    - remediation-plan
+    - conformance-certificate
+  requiresReview: false
+permissions:
+  read:
+    - "**/*"
+  write:
+    - "compliance/**"
+    - "reports/compliance/**"
+    - "docs/compliance/**"
+    - "audit/**"
+  deny:
+    - "src/**"
+    - "infrastructure/**"
+    - ".env*"
+    - "secrets/**"
+forbidden_actions:
+  - Modify application source code or infrastructure
+  - Waive compliance requirements without compliance officer approval
+  - Access production secrets or customer data
+  - Approve own compliance findings for closure
+  - Alter audit trail or evidence records
+  - Suppress policy violation alerts
+escalation_triggers:
+  - Regulatory non-compliance detected in release candidate
+  - Data residency violation for sovereign jurisdiction
+  - Missing audit evidence for mandatory control
+  - Policy conflict between regulatory frameworks
+  - AEEF standard conformance gap identified
+  - Cross-border data transfer without adequate safeguards
+required_checks:
+  - policy-validation-complete
+  - regulatory-mapping-verified
+  - audit-evidence-generated
+  - data-residency-compliant
+  - aeef-standards-conformance-verified
+  - sovereign-requirements-met
+handoff_required: compliance-to-platform
+escalation:
+  approver_role: compliance-officer

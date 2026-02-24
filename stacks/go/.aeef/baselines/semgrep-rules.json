@@ -1,0 +1,67 @@
+{
+  "$schema": "https://aeef.dev/schemas/baseline/v1",
+  "baseline_type": "semgrep-rules",
+  "version": "1.0.0",
+  "created_at": "2026-02-24T00:00:00Z",
+  "stack": "go",
+  "tier": "production",
+  "description": "AEEF baseline for Semgrep rules. Drift detection verifies all required rule sets and custom rules are present.",
+  "required_rule_sets": [
+    "p/golang",
+    "p/owasp-top-ten",
+    "p/security-audit",
+    "p/secrets",
+    "p/sql-injection",
+    "p/xss",
+    "p/command-injection"
+  ],
+  "required_custom_rules": [
+    {
+      "id": "aeef-go-no-unsafe-import",
+      "description": "Disallow use of 'unsafe' package in production code",
+      "severity": "ERROR",
+      "pattern": "import \"unsafe\""
+    },
+    {
+      "id": "aeef-go-no-os-exit",
+      "description": "Disallow os.Exit outside main package",
+      "severity": "WARNING",
+      "pattern": "os.Exit(...)"
+    },
+    {
+      "id": "aeef-go-context-propagation",
+      "description": "Ensure context.Context is passed as first parameter",
+      "severity": "WARNING",
+      "pattern": "func $FUNC($X ...) where not $X matches context.Context"
+    },
+    {
+      "id": "aeef-go-error-wrapping",
+      "description": "Require error wrapping with fmt.Errorf and %w",
+      "severity": "INFO",
+      "pattern": "return err"
+    },
+    {
+      "id": "aeef-go-no-hardcoded-credentials",
+      "description": "Detect hardcoded passwords, tokens, and secrets",
+      "severity": "ERROR",
+      "patterns": [
+        "password = \"...\"",
+        "token = \"...\"",
+        "secret = \"...\""
+      ]
+    },
+    {
+      "id": "aeef-go-sql-parameterized",
+      "description": "Require parameterized SQL queries",
+      "severity": "ERROR",
+      "pattern": "db.Query(fmt.Sprintf(...))"
+    }
+  ],
+  "enforcement": {
+    "block_on_error": true,
+    "block_on_warning": false,
+    "minimum_rules_count": 6,
+    "require_all_rulesets": true
+  },
+  "notes": "Custom AEEF rules supplement the standard Semgrep registries. All production stacks must include the full set of required rule sets and custom rules."
+}

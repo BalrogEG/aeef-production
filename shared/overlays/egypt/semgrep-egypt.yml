@@ -1,0 +1,128 @@
+rules:
+  - id: egy-missing-consent-validation
+    patterns:
+      - pattern-either:
+          - pattern: |
+              process_personal_data(...)
+          - pattern: |
+              store_user_data(...)
+          - pattern: |
+              collect_user_info(...)
+          - pattern: |
+              handle_pii(...)
+    pattern-not-inside: |
+      if check_consent(...):
+          ...
+    pattern-not-inside: |
+      if validate_consent(...):
+          ...
+    pattern-not-inside: |
+      if has_lawful_basis(...):
+          ...
+    message: >
+      Personal data processing detected without consent or lawful basis
+      validation. Egyptian PDPL No. 151/2020 Articles 2-5 require explicit
+      consent or another lawful basis before processing personal data. Use the
+      AEEF consent middleware to validate consent or document the applicable
+      lawful basis.
+    severity: ERROR
+    languages:
+      - python
+      - javascript
+      - typescript
+    metadata:
+      category: compliance
+      control: EGY-DATA-001
+      regulation: "Egyptian PDPL No. 151/2020 — Articles 2-5"
+      confidence: MEDIUM
+
+  - id: egy-cross-border-transfer
+    patterns:
+      - pattern-either:
+          - pattern: |
+              transfer_data($DEST, ...)
+          - pattern: |
+              export_data($REGION, ...)
+          - pattern: |
+              replicate_to($EXTERNAL, ...)
+          - pattern: |
+              send_to_foreign_api(...)
+    pattern-not-inside: |
+      if dpa_authorization_valid(...):
+          ...
+    pattern-not-inside: |
+      if cross_border_approved(...):
+          ...
+    message: >
+      Cross-border data transfer detected without DPA authorization check.
+      Egyptian PDPL Article 14 requires prior authorization from the Egyptian
+      Data Protection Authority for all personal data transfers outside Egypt.
+      Verify DPA authorization before executing the transfer.
+    severity: ERROR
+    languages:
+      - python
+      - javascript
+      - typescript
+    metadata:
+      category: compliance
+      control: EGY-TRANSFER-001
+      regulation: "Egyptian PDPL No. 151/2020 — Article 14"
+      confidence: MEDIUM
+
+  - id: egy-retention-period-missing
+    patterns:
+      - pattern-either:
+          - pattern: |
+              $DB.insert($DATA)
+          - pattern: |
+              $STORE.save($DATA)
+          - pattern: |
+              persist_personal_data($DATA)
+    pattern-not-inside: |
+      set_retention_period(...)
+    pattern-not-inside: |
+      with_retention(...)
+    message: >
+      Personal data storage without a defined retention period. Egyptian PDPL
+      Article 5 requires personal data to not be retained longer than necessary.
+      Use the AEEF retention middleware to attach a retention period and
+      automatic deletion schedule to personal data records.
+    severity: WARNING
+    languages:
+      - python
+      - javascript
+      - typescript
+    metadata:
+      category: compliance
+      control: EGY-RETENTION-001
+      regulation: "Egyptian PDPL No. 151/2020 — Article 5"
+      confidence: LOW
+
+  - id: egy-breach-notification-missing
+    patterns:
+      - pattern-either:
+          - pattern: |
+              def handle_data_breach(...):
+                  ...
+          - pattern: |
+              function handleDataBreach(...) {
+                  ...
+              }
+    pattern-not-inside: |
+      notify_dpa(...)
+    pattern-not-inside: |
+      report_breach_to_authority(...)
+    message: >
+      Data breach handler detected without DPA notification. Egyptian PDPL
+      Article 15 requires breach notification to the Data Protection Authority
+      within 72 hours. Ensure breach handling includes DPA notification logic.
+    severity: ERROR
+    languages:
+      - python
+      - javascript
+      - typescript
+    metadata:
+      category: compliance
+      control: EGY-SECURITY-001
+      regulation: "Egyptian PDPL No. 151/2020 — Article 15"
+      confidence: MEDIUM

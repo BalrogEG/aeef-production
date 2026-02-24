@@ -1,0 +1,37 @@
+{
+  "overlay": "eu",
+  "version": "1.0.0",
+  "riskLevels": ["minimal", "limited", "high", "unacceptable"],
+  "classificationCriteria": {
+    "minimal": [
+      "No material impact on legal rights or safety",
+      "No biometric identification or critical infrastructure control"
+    ],
+    "limited": [
+      "User-facing AI interactions requiring transparency notices",
+      "Low-risk automation with human opt-out"
+    ],
+    "high": [
+      "Use in employment, education, essential services, law enforcement support, or safety-critical workflows",
+      "Model output materially influences regulated decisions"
+    ],
+    "unacceptable": [
+      "Social scoring by public authorities",
+      "Manipulative or exploitative systems causing harm",
+      "Prohibited biometric categorization uses"
+    ]
+  },
+  "assessmentQuestions": [
+    "Does the system make or materially influence decisions about employment, lending, healthcare, or public services?",
+    "Does the system process biometric data or perform remote identification?",
+    "Is human review mandatory before actions are taken?",
+    "Are users clearly informed they are interacting with an AI system?",
+    "Could model errors create safety, legal, or rights impacts?"
+  ],
+  "requiredDocumentation": {
+    "minimal": ["system-description"],
+    "limited": ["system-description", "transparency-notice"],
+    "high": ["system-description", "risk-management-file", "technical-documentation", "human-oversight-procedure", "post-market-monitoring-plan", "dpia"],
+    "unacceptable": ["deployment-prohibited"]
+  }
+}

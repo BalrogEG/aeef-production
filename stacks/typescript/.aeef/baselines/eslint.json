@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "tool": "eslint",
+  "configFormat": "flat",
+  "rules": {
+    "no-console": ["warn", { "allow": ["warn", "error"] }],
+    "@typescript-eslint/no-explicit-any": "error",
+    "@typescript-eslint/consistent-type-imports": "error",
+    "security/detect-object-injection": "off"
+  }
+}

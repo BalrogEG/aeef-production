@@ -1,0 +1,272 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": { "type": "grafana", "uid": "-- Grafana --" },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "description": "AEEF Configuration Drift Detection and Compliance Monitoring",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "id": 1,
+      "title": "Drift Events by Category",
+      "description": "Configuration drift events broken down by category (linting, ci, security)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "rate(aeef_drift_events_total{category=\"linting\"}[1h])",
+          "legendFormat": "Linting Drift",
+          "refId": "A"
+        },
+        {
+          "expr": "rate(aeef_drift_events_total{category=\"ci\"}[1h])",
+          "legendFormat": "CI Pipeline Drift",
+          "refId": "B"
+        },
+        {
+          "expr": "rate(aeef_drift_events_total{category=\"security\"}[1h])",
+          "legendFormat": "Security Policy Drift",
+          "refId": "C"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisLabel": "Events / hr",
+            "drawStyle": "line",
+            "fillOpacity": 20,
+            "gradientMode": "none",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": { "group": "A", "mode": "none" }
+          },
+          "unit": "ops"
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Linting Drift" },
+            "properties": [{ "id": "color", "value": { "fixedColor": "orange", "mode": "fixed" } }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "CI Pipeline Drift" },
+            "properties": [{ "id": "color", "value": { "fixedColor": "blue", "mode": "fixed" } }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Security Policy Drift" },
+            "properties": [{ "id": "color", "value": { "fixedColor": "red", "mode": "fixed" } }]
+          }
+        ]
+      },
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom" },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      }
+    },
+    {
+      "id": 2,
+      "title": "Time Since Last Drift Alert",
+      "description": "How long since the last drift alert was fired for each category",
+      "type": "stat",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "time() - aeef_last_drift_alert_timestamp{category=\"linting\"}",
+          "legendFormat": "Linting",
+          "refId": "A",
+          "instant": true
+        },
+        {
+          "expr": "time() - aeef_last_drift_alert_timestamp{category=\"ci\"}",
+          "legendFormat": "CI Pipeline",
+          "refId": "B",
+          "instant": true
+        },
+        {
+          "expr": "time() - aeef_last_drift_alert_timestamp{category=\"security\"}",
+          "legendFormat": "Security",
+          "refId": "C",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "orange", "value": 3600 },
+              { "color": "yellow", "value": 86400 },
+              { "color": "green", "value": 604800 }
+            ]
+          },
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "Baseline Compliance % by Category",
+      "description": "Percentage of configurations matching their baselines",
+      "type": "gauge",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "aeef_baseline_compliance_percent{category=\"linting\"}",
+          "legendFormat": "Linting",
+          "refId": "A",
+          "instant": true
+        },
+        {
+          "expr": "aeef_baseline_compliance_percent{category=\"ci\"}",
+          "legendFormat": "CI Pipeline",
+          "refId": "B",
+          "instant": true
+        },
+        {
+          "expr": "aeef_baseline_compliance_percent{category=\"security\"}",
+          "legendFormat": "Security",
+          "refId": "C",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "orange", "value": 70 },
+              { "color": "yellow", "value": 90 },
+              { "color": "green", "value": 100 }
+            ]
+          },
+          "unit": "percent",
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "minVizHeight": 75,
+        "minVizWidth": 75,
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": true,
+        "showThresholdMarkers": true,
+        "orientation": "horizontal"
+      }
+    },
+    {
+      "id": 4,
+      "title": "Drift Remediation Status",
+      "description": "Status of drift remediation actions: pending, in-progress, completed",
+      "type": "barchart",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "aeef_drift_remediation_count{status=\"pending\"}",
+          "legendFormat": "Pending",
+          "refId": "A",
+          "instant": true
+        },
+        {
+          "expr": "aeef_drift_remediation_count{status=\"in_progress\"}",
+          "legendFormat": "In Progress",
+          "refId": "B",
+          "instant": true
+        },
+        {
+          "expr": "aeef_drift_remediation_count{status=\"completed\"}",
+          "legendFormat": "Completed",
+          "refId": "C",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisLabel": "Remediations",
+            "fillOpacity": 80,
+            "gradientMode": "none",
+            "lineWidth": 1
+          },
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Pending" },
+            "properties": [{ "id": "color", "value": { "fixedColor": "red", "mode": "fixed" } }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "In Progress" },
+            "properties": [{ "id": "color", "value": { "fixedColor": "yellow", "mode": "fixed" } }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Completed" },
+            "properties": [{ "id": "color", "value": { "fixedColor": "green", "mode": "fixed" } }]
+          }
+        ]
+      },
+      "options": {
+        "barWidth": 0.8,
+        "groupWidth": 0.7,
+        "legend": { "displayMode": "list", "placement": "bottom" },
+        "orientation": "vertical",
+        "tooltip": { "mode": "single", "sort": "none" },
+        "stacking": "normal"
+      }
+    }
+  ],
+  "schemaVersion": 39,
+  "tags": ["aeef", "drift", "compliance", "baseline"],
+  "templating": { "list": [] },
+  "time": { "from": "now-7d", "to": "now" },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "AEEF Configuration Drift",
+  "uid": "aeef-drift",
+  "version": 1,
+  "weekStart": ""
+}

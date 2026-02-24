@@ -1,0 +1,36 @@
+name: Python Incident Response
+
+on:
+  workflow_dispatch:
+    inputs:
+      severity:
+        description: Incident severity
+        required: true
+        type: choice
+        options: [P1, P2, P3, P4]
+      description:
+        description: Incident description
+        required: true
+        type: string
+
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: shared/scripts/triage.sh "${{ inputs.severity }}" deployment-failure "${{ inputs.description }}" || true
+
+  rollback:
+    if: ${{ inputs.severity == 'P1' }}
+    needs: triage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: shared/scripts/rollback.sh --to-last-known-good || true
+
+  create-incident-record:
+    needs: triage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: shared/scripts/create-incident.sh "${{ inputs.severity }}" deployment-failure "${{ inputs.description }}"

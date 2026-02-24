@@ -1,0 +1,49 @@
+{
+  "overlay": "uae",
+  "version": "1.0.0",
+  "authority": "UAE Ministry of AI / TDRA / ADGM / DIFC",
+  "effectiveDate": "2025-01-01",
+  "description": "AEEF sovereign compliance overlay for the United Arab Emirates. Covers Federal Decree-Law No. 45/2021 (Data Protection), UAE AI Strategy 2031, and free zone regulations (ADGM, DIFC).",
+  "controls": [
+    {
+      "id": "UAE-DATA-001",
+      "title": "Data Processing Registration",
+      "requirement": "All personal data processing activities must be registered with the UAE Data Office. Processing records must include purpose, data categories, retention periods, recipients, and cross-border transfer details. Registration must be updated within 30 days of any material change.",
+      "enforcement": "manual",
+      "regulation": "Federal Decree-Law No. 45/2021 — Article 9, Data Processing Registration",
+      "severity": "high"
+    },
+    {
+      "id": "UAE-TRANS-001",
+      "title": "AI Transparency",
+      "requirement": "All AI-generated outputs must be clearly labeled as AI-produced. Users interacting with AI systems must be informed they are engaging with AI. Automated decisions affecting individuals must include an explanation of the logic involved and a mechanism for human review.",
+      "enforcement": "automated",
+      "regulation": "UAE AI Ethics Guidelines; National AI Strategy 2031 — Transparency Principle",
+      "severity": "high"
+    },
+    {
+      "id": "UAE-ZONE-001",
+      "title": "Free Zone Compliance",
+      "requirement": "Systems operating within ADGM or DIFC free zones must comply with the respective zone data protection regulations in addition to federal requirements. ADGM follows a GDPR-aligned framework; DIFC follows DIFC Data Protection Law No. 5 of 2020. Zone-specific consent and transfer mechanisms apply.",
+      "enforcement": "manual",
+      "regulation": "ADGM Data Protection Regulations 2021; DIFC Data Protection Law No. 5/2020",
+      "severity": "high"
+    },
+    {
+      "id": "UAE-CONSENT-001",
+      "title": "Consent Requirements",
+      "requirement": "Processing of personal data requires informed, specific, and unambiguous consent from the data subject. Consent must be freely given and withdrawable at any time. Special categories of data (health, biometric, genetic) require explicit consent. Consent records must be maintained for the duration of processing plus 5 years.",
+      "enforcement": "automated",
+      "regulation": "Federal Decree-Law No. 45/2021 — Articles 5-7, Consent and Lawful Basis",
+      "severity": "critical"
+    },
+    {
+      "id": "UAE-SECURITY-001",
+      "title": "Information Security Standards",
+      "requirement": "AI systems must implement information security measures aligned with the UAE Information Assurance Standards (IAS). This includes encryption of data at rest and in transit, access control, vulnerability management, and incident response capabilities. TDRA security certifications may be required for government-facing services.",
+      "enforcement": "automated",
+      "regulation": "TDRA Information Assurance Regulation; UAE National Cybersecurity Strategy",
+      "severity": "high"
+    }
+  ]
+}

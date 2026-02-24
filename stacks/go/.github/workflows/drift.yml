@@ -1,0 +1,114 @@
+# AEEF Production Tier – Configuration Drift Detection
+# Runs every 6 hours to detect drift in linter config, dependencies, and semgrep rules.
+
+name: AEEF Drift Detection
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GO_VERSION: "1.22"
+  SLACK_WEBHOOK: ${{ secrets.AEEF_SLACK_WEBHOOK }}
+
+jobs:
+  # ──────────────────────────────────────────────
+  # Check 1 – golangci-lint config drift
+  # ──────────────────────────────────────────────
+  golangci-lint-drift:
+    name: "golangci-lint Config Drift"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      - name: Detect golangci-lint config drift
+        run: |
+          go run scripts/drift-detect/main.go \
+            --category=golangci-lint \
+            --baseline=.aeef/baselines/golangci.json \
+            --current=.golangci.yml
+      - name: Alert on drift
+        if: failure()
+        run: |
+          curl -X POST "$SLACK_WEBHOOK" \
+            -H 'Content-Type: application/json' \
+            -d '{"text":"AEEF DRIFT ALERT: golangci-lint configuration has drifted from baseline in `go` stack. Run: `go run scripts/drift-detect/main.go --category=golangci-lint` for details."}'
+
+  # ──────────────────────────────────────────────
+  # Check 2 – go.mod dependency drift
+  # ──────────────────────────────────────────────
+  dependency-drift:
+    name: "go.mod Dependency Drift"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      - name: Detect dependency drift
+        run: |
+          go run scripts/drift-detect/main.go \
+            --category=dependencies \
+            --baseline=.aeef/baselines/ci-stages.json \
+            --current=go.mod
+      - name: Alert on drift
+        if: failure()
+        run: |
+          curl -X POST "$SLACK_WEBHOOK" \
+            -H 'Content-Type: application/json' \
+            -d '{"text":"AEEF DRIFT ALERT: go.mod dependencies have drifted from baseline in `go` stack. Review go.mod changes and update baselines if intentional."}'
+
+  # ──────────────────────────────────────────────
+  # Check 3 – Semgrep rules drift
+  # ──────────────────────────────────────────────
+  semgrep-drift:
+    name: "Semgrep Rules Drift"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      - name: Detect semgrep rules drift
+        run: |
+          go run scripts/drift-detect/main.go \
+            --category=semgrep \
+            --baseline=.aeef/baselines/semgrep-rules.json \
+            --current=.semgrep/
+      - name: Alert on drift
+        if: failure()
+        run: |
+          curl -X POST "$SLACK_WEBHOOK" \
+            -H 'Content-Type: application/json' \
+            -d '{"text":"AEEF DRIFT ALERT: Semgrep rules have drifted from baseline in `go` stack. Ensure all required AEEF rules are present."}'
+
+  # ──────────────────────────────────────────────
+  # Summary
+  # ──────────────────────────────────────────────
+  drift-summary:
+    name: "Drift Summary"
+    runs-on: ubuntu-latest
+    if: always()
+    needs: [golangci-lint-drift, dependency-drift, semgrep-drift]
+    steps:
+      - name: Summarize drift results
+        run: |
+          echo "=== AEEF Drift Detection Summary ==="
+          echo "golangci-lint: ${{ needs.golangci-lint-drift.result }}"
+          echo "dependencies:  ${{ needs.dependency-drift.result }}"
+          echo "semgrep:       ${{ needs.semgrep-drift.result }}"
+          echo "===================================="
+
+          if [ "${{ needs.golangci-lint-drift.result }}" = "failure" ] || \
+             [ "${{ needs.dependency-drift.result }}" = "failure" ] || \
+             [ "${{ needs.semgrep-drift.result }}" = "failure" ]; then
+            echo "::warning::Drift detected in one or more categories."
+          else
+            echo "No drift detected – baselines are current."
+          fi

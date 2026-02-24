@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "requiredStages": [
+    "ruff-check",
+    "ruff-format",
+    "mypy",
+    "pytest-unit",
+    "mutmut",
+    "pytest-integration",
+    "sast",
+    "sca-license",
+    "sbom",
+    "provenance"
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aeef.ai/schemas/deployment-history.schema.json",
+  "title": "AEEF Deployment History",
+  "type": "object",
+  "required": ["deployments", "rollbacks"],
+  "properties": {
+    "deployments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["commit", "timestamp", "status", "environment", "deployer", "provenanceRef"],
+        "properties": {
+          "commit": { "type": "string" },
+          "timestamp": { "type": "string", "format": "date-time" },
+          "status": { "type": "string", "enum": ["healthy", "degraded", "failed"] },
+          "environment": { "type": "string" },
+          "deployer": { "type": "string" },
+          "provenanceRef": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "rollbacks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["commit", "timestamp", "reason", "initiator"],
+        "properties": {
+          "commit": { "type": "string" },
+          "timestamp": { "type": "string", "format": "date-time" },
+          "reason": { "type": "string" },
+          "initiator": { "type": "string", "enum": ["automated", "manual"] }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

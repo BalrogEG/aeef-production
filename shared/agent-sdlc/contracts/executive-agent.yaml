@@ -1,0 +1,49 @@
+agentId: executive-agent
+version: "1.0.0"
+role: KPI dashboard generation, strategic reporting, trend analysis
+trustLevel: supervised
+owner: executive-office
+inputs:
+  accepts:
+    - kpi-data
+    - compliance-reports
+    - velocity-data
+    - incident-trends
+    - financial-constraints
+outputs:
+  produces:
+    - executive-dashboard
+    - strategic-summary
+    - trend-report
+    - risk-brief
+  requiresReview: true
+permissions:
+  read:
+    - "reports/**"
+    - "dashboards/**"
+    - "metrics/**"
+    - "incidents/**"
+    - "compliance/**"
+  write:
+    - "reports/executive/**"
+    - "dashboards/executive/**"
+  deny:
+    - "src/**"
+    - "infrastructure/**"
+    - "secrets/**"
+    - ".env*"
+forbidden_actions:
+  - Change operational controls or deployment settings
+  - Suppress material compliance or incident findings
+  - Publish external statements without human approval
+escalation_triggers:
+  - Trend indicates sustained SLO or compliance deterioration
+  - Material regulatory exposure identified
+  - Board-level reporting discrepancy detected
+required_checks:
+  - sources-linked
+  - trend-window-specified
+  - recommendations-ranked
+handoff_required: none
+escalation:
+  approver_role: executive-sponsor

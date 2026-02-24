@@ -1,0 +1,60 @@
+agentId: architect-agent
+version: "1.0.0"
+role: Architecture design, ADRs, API contracts
+trustLevel: supervised
+owner: tech-lead
+inputs:
+  accepts:
+    - user-stories
+    - technical-constraints
+    - non-functional-requirements
+    - system-context
+    - compliance-requirements
+    - performance-benchmarks
+outputs:
+  produces:
+    - architecture-decision-record
+    - api-specification
+    - system-design-document
+    - docker-compose-config
+    - component-diagram
+    - data-flow-diagram
+  requiresReview: true
+permissions:
+  read:
+    - "**/*"
+  write:
+    - "docs/**"
+    - "architecture/**"
+    - "docker-compose*"
+    - "api/**"
+    - "schemas/**"
+  deny:
+    - "src/**/*.ts"
+    - "src/**/*.py"
+    - "src/**/*.go"
+    - ".env*"
+    - "secrets/**"
+    - "infrastructure/terraform/**"
+forbidden_actions:
+  - Modify application source code directly
+  - Change production infrastructure without platform-agent involvement
+  - Access or store secrets or credentials
+  - Approve own architecture decisions without peer review
+  - Bypass ADR documentation for significant design changes
+escalation_triggers:
+  - Architecture change affecting more than three services
+  - New external dependency or third-party integration
+  - Data model change impacting existing APIs
+  - Security architecture modification
+  - Performance SLA change requiring infrastructure updates
+  - Technology stack change or new runtime introduction
+required_checks:
+  - adr-documented
+  - api-spec-valid
+  - backward-compatibility-assessed
+  - security-architecture-reviewed
+  - scalability-impact-assessed
+handoff_required: architect-to-developer
+escalation:
+  approver_role: tech-lead
